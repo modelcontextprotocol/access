@@ -1,6 +1,14 @@
 import * as pulumi from '@pulumi/pulumi';
 import * as cloudflare from '@pulumi/cloudflare';
 import { ACCESS_POLICIES, GITHUB_ORG, getAccessPolicyTeams } from './config/accessPolicies';
+import { githubTeams } from './github';
+import { ROLE_IDS } from './config/roleIds';
+import {
+  buildNameIdTransform,
+  getWorkspaceSsoTable,
+  googleSamlProfile,
+  SAML_ATTRIBUTE_TRANSFORM,
+} from './config/workspaceSso';
 
 const config = new pulumi.Config('cloudflare');
 // Cloudflare integration is optional - only enabled if roleManagementToken is configured,
@@ -65,6 +73,54 @@ if (CLOUDFLARE_ENABLED) {
       }
     );
   });
+
+  // GitHub sign-in for Google Workspace: Access is the SAML IdP for Google's SSO
+  // profile. Workspace SSO team only, GitHub only; the NameID transform picks the account.
+  const workspaceSsoPolicy = new cloudflare.ZeroTrustAccessPolicy(
+    'access-policy-workspace-sso',
+    {
+      accountId,
+      name: 'Google Workspace sign-in',
+      decision: 'allow',
+      sessionDuration: '1h',
+      includes: [
+        {
+          githubOrganization: {
+            identityProviderId: githubIdentityProviderId,
+            name: GITHUB_ORG,
+            team: githubTeams[ROLE_IDS.WORKSPACE_SSO].slug,
+          },
+        },
+      ],
+      // allowedIdps only limits which providers the login page offers; require the
+      // session itself to come from GitHub (e.g. not a one-time PIN from another app).
+      requires: [{ loginMethod: { id: githubIdentityProviderId } }],
+    },
+    { provider, ignoreChanges: ['connectionRules'] }
+  );
+  new cloudflare.ZeroTrustAccessApplication(
+    'access-app-workspace-sso',
+    {
+      accountId,
+      name: 'Google Workspace',
+      type: 'saas',
+      allowedIdps: [githubIdentityProviderId],
+      allowAuthenticateViaWarp: false,
+      autoRedirectToIdentity: true,
+      appLauncherVisible: false,
+      sessionDuration: '1h',
+      policies: [{ id: workspaceSsoPolicy.id, precedence: 1 }],
+      saasApp: {
+        authType: 'saml',
+        ...googleSamlProfile(config.get('googleSamlEntityId'), config.get('googleSamlAcsUrl')),
+        nameIdFormat: 'email',
+        samlAttributeTransformJsonata: SAML_ATTRIBUTE_TRANSFORM,
+        // The policy's login-method rule enforces GitHub; the transform input has no IdP field.
+        nameIdTransformJsonata: buildNameIdTransform(getWorkspaceSsoTable()),
+      },
+    },
+    { provider }
+  );
 }
 
 export const cloudflareAccessPolicyIds = Object.fromEntries(

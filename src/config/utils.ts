@@ -9,6 +9,8 @@ import type { Role } from './roles';
 export interface Member {
   /** GitHub username */
   github?: string;
+  /** Numeric GitHub user ID, confirmed with the member (required for the workspace-sso team) */
+  githubUserId?: number;
   /** Email address (for Google Workspace) */
   email?: string;
   /** Discord user ID (snowflake) */
@@ -52,6 +54,20 @@ export function resolveGoogleMemberEmail(member: Member): string | undefined {
   return member.googleEmailPrefix
     ? `${member.googleEmailPrefix}@modelcontextprotocol.io`
     : member.email;
+}
+
+/**
+ * Whether src/google.ts provisions (or, for existingGWSUser, would provision) a
+ * Google Workspace account for this member.
+ */
+export function isProvisionedGoogleUser(member: Member, roleLookup: Map<RoleId, Role>): boolean {
+  return (
+    !!member.firstName &&
+    !!member.lastName &&
+    !!member.googleEmailPrefix &&
+    !member.skipGoogleUserProvisioning &&
+    hasProvisionUserRole(member.memberOf, roleLookup)
+  );
 }
 
 /**

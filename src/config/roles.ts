@@ -83,6 +83,11 @@ export const ROLES: readonly Role[] = [
     // No discord - this is a GitHub-only organizational container
   },
   {
+    id: ROLE_IDS.WORKSPACE_SSO,
+    description: 'Members enabled for Google Workspace SAML sign-in',
+    github: { team: ROLE_IDS.WORKSPACE_SSO },
+  },
+  {
     id: ROLE_IDS.ADMINISTRATORS,
     description: 'Discord server administrators',
     discord: { role: 'administrators (synced)' },
