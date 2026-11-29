@@ -238,6 +238,8 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
   },
   {
     repository: 'servers',
+    // No steering-committee grant: child teams would inherit it, so it would reach
+    // every WG and IG member. Write access comes from the owning team.
     teams: [
       { team: 'reference-servers-maintainers', permission: 'admin' },
       { team: 'auth-maintainers', permission: 'triage' },
@@ -257,7 +259,6 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
       { team: 'rust-sdk', permission: 'triage' },
       { team: 'sdk-maintainers', permission: 'triage' },
       { team: 'security-ig', permission: 'admin' },
-      { team: 'steering-committee', permission: 'triage' },
       { team: 'swift-sdk', permission: 'triage' },
       { team: 'transport-wg', permission: 'triage' },
       { team: 'typescript-sdk', permission: 'triage' },
@@ -395,7 +396,10 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
   },
   {
     repository: 'ext-auth',
-    teams: [{ team: 'auth-maintainers', permission: 'admin' }],
+    teams: [
+      { team: 'auth-maintainers', permission: 'admin' },
+      { team: 'auth-contributors', permission: 'push' },
+    ],
   },
   {
     repository: 'ext-apps',

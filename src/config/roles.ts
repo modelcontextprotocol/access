@@ -101,6 +101,13 @@ export const ROLES: readonly Role[] = [
     // Discord only - no GitHub equivalent
   },
   {
+    id: ROLE_IDS.SECURITY_AUDIT_2026,
+    description: 'External auditors from OSTIF and X41 D-Sec for the 2026 security audit',
+    discord: { role: 'security audit 2026 (synced)' },
+    // Discord only - external auditors get no GitHub team, Google group or repo access,
+    // and this role must not imply any other role
+  },
+  {
     id: ROLE_IDS.LEAD_MAINTAINERS,
     description: 'Lead core maintainers',
     github: { team: 'lead-maintainers', parent: ROLE_IDS.STEERING_COMMITTEE },
@@ -138,7 +145,10 @@ export const ROLES: readonly Role[] = [
     id: ROLE_IDS.SECURITY_MANAGERS,
     description: 'Organization security managers (security_manager org role via orgRoles.ts)',
     github: { team: 'security-managers' },
-    // GitHub only - grants org-wide visibility into security alerts and draft advisories
+    // security@ is a contact address, mainly for security tooling. Vulnerability reports go
+    // through GitHub Security Advisories.
+    google: { group: 'security', isEmailGroup: true },
+    // GitHub team grants org-wide visibility into security alerts and draft advisories
   },
   {
     id: ROLE_IDS.SECURITY_TEAM,
@@ -339,6 +349,16 @@ export const ROLES: readonly Role[] = [
     description: 'Auth Maintainers',
     github: { team: 'auth-maintainers', parent: ROLE_IDS.WORKING_GROUPS },
     // See AUTH_IG for Discord role
+  },
+  {
+    id: ROLE_IDS.AUTH_CONTRIBUTORS,
+    description: 'Auth extension contributors with write access to ext-auth',
+    // No parent team: a child team inherits its parent's repository access.
+    // Nesting under auth-maintainers would grant admin on ext-auth, and nesting
+    // under members would grant push on modelcontextprotocol. This role grants
+    // push on ext-auth only (repoAccess.ts).
+    github: { team: 'auth-contributors' },
+    // GitHub only
   },
   {
     id: ROLE_IDS.AUTH_TOOL_SCOPES_WG,
