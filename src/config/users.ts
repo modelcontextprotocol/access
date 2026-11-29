@@ -444,6 +444,7 @@ export const MEMBERS: readonly Member[] = [
   },
   {
     github: 'jamadeo',
+    discord: '1349064162848018472',
     memberOf: [ROLE_IDS.RUST_SDK],
   },
   {
@@ -611,7 +612,12 @@ export const MEMBERS: readonly Member[] = [
     firstName: 'Liad',
     lastName: 'Yosef',
     googleEmailPrefix: 'liad',
-    memberOf: [ROLE_IDS.WORKING_GROUPS, ROLE_IDS.MCP_APPS_WG, ROLE_IDS.MCP_APPS_SDK],
+    memberOf: [
+      ROLE_IDS.MAINTAINERS,
+      ROLE_IDS.WORKING_GROUPS,
+      ROLE_IDS.MCP_APPS_WG,
+      ROLE_IDS.MCP_APPS_SDK,
+    ],
   },
   {
     github: 'linsun',
@@ -704,6 +710,11 @@ export const MEMBERS: readonly Member[] = [
     ],
   },
   {
+    github: 'max-stytch',
+    discord: '1099364476354035832',
+    memberOf: [ROLE_IDS.MEMBERS, ROLE_IDS.AUTH_CONTRIBUTORS],
+  },
+  {
     github: 'maxisbey',
     discord: '1404871241738748058',
     pypi: 'maxisbey',
@@ -724,10 +735,6 @@ export const MEMBERS: readonly Member[] = [
     firstName: 'Michael',
     lastName: 'Cheah',
     memberOf: [ROLE_IDS.FILESYSTEMS_WG],
-  },
-  {
-    github: 'michaelneale',
-    memberOf: [ROLE_IDS.RUST_SDK],
   },
   {
     github: 'monikaicampbell',
@@ -762,7 +769,7 @@ export const MEMBERS: readonly Member[] = [
   {
     github: 'nbarbettini',
     discord: '784552628930478090',
-    memberOf: [ROLE_IDS.MAINTAINERS, ROLE_IDS.WG_IG_FACILITATORS],
+    memberOf: [ROLE_IDS.MAINTAINERS, ROLE_IDS.WG_IG_FACILITATORS, ROLE_IDS.AUTH_CONTRIBUTORS],
   },
   {
     github: 'nickcoai',
@@ -889,6 +896,11 @@ export const MEMBERS: readonly Member[] = [
     memberOf: [ROLE_IDS.SECURITY_IG],
   },
   {
+    github: 'PieterKas',
+    discord: '1065355335696658472',
+    memberOf: [ROLE_IDS.MEMBERS, ROLE_IDS.AUTH_CONTRIBUTORS],
+  },
+  {
     // Same person as 'Poita' below; Discord and Google Workspace identity live
     // on that entry (both are keyed per person, so only one entry can carry them)
     github: 'pja-ant',
@@ -1006,7 +1018,7 @@ export const MEMBERS: readonly Member[] = [
     firstName: 'Sarah',
     lastName: 'Novotny',
     googleEmailPrefix: 'sarah',
-    memberOf: [ROLE_IDS.GOVERNANCE_WG, ROLE_IDS.MAINTAINERS],
+    memberOf: [ROLE_IDS.GOVERNANCE_WG, ROLE_IDS.MAINTAINERS, ROLE_IDS.WG_IG_FACILITATORS],
   },
   {
     github: 'schlpbch',
@@ -1048,6 +1060,10 @@ export const MEMBERS: readonly Member[] = [
     github: 'sunishsheth2009',
     discord: '1414713222224941097',
     memberOf: [ROLE_IDS.SKILLS_OVER_MCP_WG],
+  },
+  {
+    github: 'symfony-splitter',
+    memberOf: [ROLE_IDS.PHP_SDK],
   },
   {
     github: 't3dotgg',
