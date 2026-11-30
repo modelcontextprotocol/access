@@ -236,6 +236,11 @@ export const MEMBERS: readonly Member[] = [
     ],
   },
   {
+    github: 'daoluc',
+    // TODO: add Discord ID once confirmed
+    memberOf: [ROLE_IDS.MEMBERS],
+  },
+  {
     github: 'davidortinau',
     firstName: 'David',
     lastName: 'Ortinau',
