@@ -56,7 +56,41 @@ jobs:
       - name: Run validation
         run: npm run check
 
+      # Deploy secrets live in `production`, which pull requests cannot read. With none of
+      # them in `preview`, the Pulumi steps are skipped. With only some, fail: the preview
+      # would show the resources of the missing ones as deletes.
+      - name: Check for deploy secrets
+        id: secrets
+        env:
+          CLOUDFLARE_ROLE_MANAGEMENT_TOKEN: ${{ secrets.CLOUDFLARE_ROLE_MANAGEMENT_TOKEN }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+          GCP_PROD_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_PROD_SERVICE_ACCOUNT_KEY }}
+          ORG_BILLING_EMAIL: ${{ secrets.ORG_BILLING_EMAIL }}
+          PULUMI_PROD_PASSPHRASE: ${{ secrets.PULUMI_PROD_PASSPHRASE }}
+        run: |
+          missing=""
+          count=0
+          for name in CLOUDFLARE_ROLE_MANAGEMENT_TOKEN DISCORD_BOT_TOKEN DISCORD_GUILD_ID \
+            GCP_PROD_SERVICE_ACCOUNT_KEY ORG_BILLING_EMAIL PULUMI_PROD_PASSPHRASE; do
+            if [ -z "${!name}" ]; then
+              missing="$missing $name"
+            else
+              count=$((count + 1))
+            fi
+          done
+          if [ "$count" -eq 0 ]; then
+            echo "::notice::No deploy secrets in the preview environment; skipping the Pulumi preview"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$missing" ]; then
+            echo "::error::Some deploy secrets are missing from the preview environment:$missing"
+            exit 1
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Authenticate to Google Cloud
+        if: steps.secrets.outputs.available == 'true'
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_PROD_SERVICE_ACCOUNT_KEY }}
@@ -65,6 +99,7 @@ jobs:
       # `owner` is required; without it the token only covers this repository.
       - name: Create GitHub App token
         id: app-token
+        if: steps.secrets.outputs.available == 'true'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           client-id: ${{ vars.DEPLOY_APP_CLIENT_ID }}
@@ -75,6 +110,7 @@ jobs:
 
       - name: Preview changes
         id: preview
+        if: steps.secrets.outputs.available == 'true'
         env:
           PULUMI_PASSPHRASE: ${{ secrets.PULUMI_PROD_PASSPHRASE }}
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -122,6 +158,8 @@ jobs:
       - name: Comment on PR
         if: ${{ !cancelled() }}
         uses: actions/github-script@v7
+        env:
+          PREVIEW_SKIPPED: ${{ steps.secrets.outputs.available == 'false' }}
         with:
           script: |
             const fs = require('fs');
@@ -138,7 +176,11 @@ jobs:
               output = output.substring(0, maxLength) + '\n\n... (truncated)';
             }
 
-            const body = `## Pulumi Preview
+            // Say so on any comment an earlier run left, so nobody reviews an outdated plan
+            const skipped = process.env.PREVIEW_SKIPPED === 'true';
+            const body = skipped
+              ? '## Pulumi Preview\n\nNo preview ran for this commit: the preview environment has no deploy secrets.'
+              : `## Pulumi Preview
 
             <details>
             <summary>Click to expand preview output</summary>
@@ -168,7 +210,7 @@ jobs:
                 comment_id: botComment.id,
                 body: body
               });
-            } else {
+            } else if (!skipped) {
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
