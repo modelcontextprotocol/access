@@ -56,6 +56,26 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Fail early: with an empty value, Pulumi deletes the resources that value manages
+      - name: Check required secrets
+        env:
+          CLOUDFLARE_ROLE_MANAGEMENT_TOKEN: ${{ secrets.CLOUDFLARE_ROLE_MANAGEMENT_TOKEN }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+          GCP_PROD_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_PROD_SERVICE_ACCOUNT_KEY }}
+          ORG_BILLING_EMAIL: ${{ secrets.ORG_BILLING_EMAIL }}
+          PULUMI_PROD_PASSPHRASE: ${{ secrets.PULUMI_PROD_PASSPHRASE }}
+        run: |
+          missing=""
+          for name in CLOUDFLARE_ROLE_MANAGEMENT_TOKEN DISCORD_BOT_TOKEN DISCORD_GUILD_ID \
+            GCP_PROD_SERVICE_ACCOUNT_KEY ORG_BILLING_EMAIL PULUMI_PROD_PASSPHRASE; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Not set in the production environment:$missing"
+            exit 1
+          fi
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
@@ -92,8 +112,5 @@ jobs:
           pulumi config set discord:guildId "$DISCORD_GUILD_ID" --stack prod
           pulumi config set discord:botToken "$DISCORD_BOT_TOKEN" --secret --stack prod
           pulumi config set githubBillingEmail "$ORG_BILLING_EMAIL" --secret --stack prod
-          # Cloudflare Access is optional until the CLOUDFLARE_ROLE_MANAGEMENT_TOKEN secret exists
-          if [ -n "$CLOUDFLARE_ROLE_MANAGEMENT_TOKEN" ]; then
-            pulumi config set cloudflare:roleManagementToken "$CLOUDFLARE_ROLE_MANAGEMENT_TOKEN" --secret --stack prod
-          fi
+          pulumi config set cloudflare:roleManagementToken "$CLOUDFLARE_ROLE_MANAGEMENT_TOKEN" --secret --stack prod
           make up

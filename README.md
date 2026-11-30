@@ -53,7 +53,7 @@ Org members cannot create repositories directly. Instead, open a PR adding an en
 },
 ```
 
-The PR's `pulumi preview` comment shows the repository create. Once merged, the deploy creates the repository (with the baseline in `REPOSITORY_DEFAULTS`) and then grants the listed access, in one apply. Notes:
+The PR's `pulumi preview` comment shows the repository create, when [previews are on](#required-github-secrets-for-cicd). Once merged, the deploy creates the repository (with the baseline in `REPOSITORY_DEFAULTS`) and then grants the listed access, in one apply. Notes:
 
 - Repository names are lowercase kebab-case (`ext-*` for extensions, `experimental-ext-*` while experimental).
 - At least one team or user must have `admin` permission (validated), so a managed repository is never ownerless.
@@ -121,7 +121,7 @@ Channels listed in [`src/config/channels.ts`](src/config/channels.ts) are manage
 ### One-time setup
 
 1. In the Cloudflare dashboard for the **MCP Domain Account**, create a token dedicated to Access policy role management. Give it a descriptive name so it does not read as a generic API token, e.g. `mcp-access: Access policy role management`, and scope it to only **Account → Access: Apps and Policies → Edit** on the MCP Domain Account. Do not reuse this token for anything else.
-2. Add it as the GitHub Actions secret `CLOUDFLARE_ROLE_MANAGEMENT_TOKEN` in the `production` and `preview` environments (repository settings → Environments). The deploy workflow passes it to Pulumi as `cloudflare:roleManagementToken`. Until the secret exists, the Cloudflare module logs "Cloudflare integration disabled: roleManagementToken not configured" and creates nothing, so previews stay green.
+2. Add it as the GitHub Actions secret `CLOUDFLARE_ROLE_MANAGEMENT_TOKEN` in the `production` environment (repository settings → Environments). The deploy workflow passes it to Pulumi as `cloudflare:roleManagementToken`. Deploy stops if it is missing, because Pulumi would delete the policies it manages.
 3. The account ID and GitHub identity-provider ID are non-secret and live in [`Pulumi.prod.yaml`](Pulumi.prod.yaml).
 4. **Adopting the existing policy.** Pulumi's `import` resource option only succeeds when the program's inputs match the live resource, so adoption is two deploys:
    - With `cloudflare:importExistingPolicies: "true"` in `Pulumi.prod.yaml`, the first deploy imports the existing `Maintainers` policy (by its `cloudflarePolicyId`) as-is, ignoring its rule lists.
@@ -215,7 +215,7 @@ The workflows run in two GitHub environments (repository settings → Environmen
 
 A secret or variable stored in an environment is visible only to jobs that declare that environment. One stored at repository level is visible to both. Anyone who can push a branch to this repository can run a workflow in `preview`, so keep the deploy App's private key out of it.
 
-The following secrets must be configured in GitHub Actions for automated deployments. Both workflows read all of them. Apart from the App credentials, Preview needs the same values as Deploy: it fails without the billing email, and it shows the Discord and Cloudflare resources as deletes when their values are missing.
+The following secrets must be configured as secrets of the `production` environment, not at repository level, for automated deployments. Deploy stops before changing anything if one is missing. Preview reads the same names from the `preview` environment: it skips the Pulumi preview when none of them are there and fails when only some are. Add required reviewers to `preview` before adding any of these values to it. The App credentials are the exception: each environment holds those of its own App.
 
 - **`DEPLOY_APP_PRIVATE_KEY`** (secret, set in each environment): private key of the deploy GitHub App in `production`, and of the read-only preview App in `preview`
 
@@ -232,7 +232,7 @@ The following secrets must be configured in GitHub Actions for automated deploym
   - Used to decrypt encrypted values in Pulumi stack configuration
   - Keep this secure - if lost, you cannot decrypt your Pulumi state
 
-- **`CLOUDFLARE_ROLE_MANAGEMENT_TOKEN`** (optional, `production` and `preview` environments): Cloudflare token dedicated to Access policy role management, scoped only to **Account → Access: Apps and Policies → Edit** on the MCP Domain Account (not a general-purpose API token)
+- **`CLOUDFLARE_ROLE_MANAGEMENT_TOKEN`** (`production` environment): Cloudflare token dedicated to Access policy role management, scoped only to **Account → Access: Apps and Policies → Edit** on the MCP Domain Account (not a general-purpose API token)
   - Used to manage the Cloudflare Access policy for `securityroom.modelcontextprotocol.io` (see [Cloudflare Access (security-room)](#cloudflare-access-security-room))
 
 ## Initial Setup
@@ -292,8 +292,9 @@ pulumi config set --secret googleworkspace:credentials "$(cat sa-key.json)"
 
 ### 3. Configure GitHub Actions Secrets
 
-Add the CI/CD secrets to GitHub Actions (repository settings → Secrets and variables → Actions):
+Add the CI/CD secrets to the `production` environment (repository settings → Environments):
 
 - `GCP_PROD_SERVICE_ACCOUNT_KEY`: Content of `sa-key.json`
 - `PULUMI_PROD_PASSPHRASE`: The passphrase you set above
+- `ORG_BILLING_EMAIL`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` and `CLOUDFLARE_ROLE_MANAGEMENT_TOKEN`: see [Required GitHub Secrets](#required-github-secrets-for-cicd)
 - `DEPLOY_APP_CLIENT_ID` and `DEPLOY_APP_PRIVATE_KEY` (in the `production` and `preview` environments, not at repository level): see [Deploy GitHub App](#deploy-github-app)
