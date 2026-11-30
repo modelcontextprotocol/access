@@ -385,6 +385,7 @@ export const MEMBERS: readonly Member[] = [
     lastName: 'Weinberger',
     googleEmailPrefix: 'felix',
     memberOf: [
+      ROLE_IDS.ACCESS_MAINTAINERS,
       ROLE_IDS.MAINTAINERS,
       ROLE_IDS.PYTHON_SDK,
       ROLE_IDS.SECURITY_IG,
@@ -722,6 +723,7 @@ export const MEMBERS: readonly Member[] = [
     lastName: 'Isbey',
     googleEmailPrefix: 'max',
     memberOf: [
+      ROLE_IDS.ACCESS_MAINTAINERS,
       ROLE_IDS.MAINTAINERS,
       ROLE_IDS.PYTHON_SDK,
       ROLE_IDS.SECURITY_MANAGERS,

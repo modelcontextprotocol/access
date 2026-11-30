@@ -23,6 +23,7 @@ export const ROLE_IDS = {
   // Maintainer Groups
   // ===================
   MAINTAINERS: 'maintainers',
+  ACCESS_MAINTAINERS: 'access-maintainers', // GitHub only (push on access)
   CONFORMANCE_AUTH: 'conformance-auth', // GitHub only (CODEOWNERS)
   DOCS_MAINTAINERS: 'docs-maintainers',
   INSPECTOR_MAINTAINERS: 'inspector-maintainers',

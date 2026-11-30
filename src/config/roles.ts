@@ -181,6 +181,13 @@ export const ROLES: readonly Role[] = [
     provisionUser: true,
   },
   {
+    id: ROLE_IDS.ACCESS_MAINTAINERS,
+    description: 'Write access to the access repository',
+    // No parent team: must not inherit steering-committee repo permissions
+    github: { team: 'access-maintainers' },
+    // GitHub only
+  },
+  {
     id: ROLE_IDS.CONFORMANCE_AUTH,
     description: 'Conformance authorization-server code owners',
     github: { team: 'conformance-auth' },
