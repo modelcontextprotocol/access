@@ -1186,4 +1186,19 @@ export const MEMBERS: readonly Member[] = [
     googleEmailPrefix: 'claude',
     memberOf: [ROLE_IDS.SERVICE_ACCOUNTS],
   },
+  {
+    // Tom Welter (OSTIF), external auditor for the 2026 security audit; Discord tomostif_19832
+    discord: '1541940875658006585',
+    memberOf: [ROLE_IDS.SECURITY_AUDIT_2026],
+  },
+  {
+    // Jona Moss (X41 D-Sec), external auditor for the 2026 security audit; Discord x41_mcp_j
+    discord: '1574447314515402784',
+    memberOf: [ROLE_IDS.SECURITY_AUDIT_2026],
+  },
+  {
+    // Michael Rodler (X41 D-Sec), external auditor for the 2026 security audit; Discord michael_x41
+    discord: '1574348793841717348',
+    memberOf: [ROLE_IDS.SECURITY_AUDIT_2026],
+  },
 ] as const;
