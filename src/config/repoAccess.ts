@@ -404,7 +404,6 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
       { team: 'mcp-apps-wg', permission: 'push' },
       { team: 'mcp-apps-sdk', permission: 'admin' },
     ],
-    users: [{ username: 'martinalong', permission: 'push' }],
   },
   {
     repository: 'use-mcp',
