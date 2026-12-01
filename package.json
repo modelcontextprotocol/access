@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc",
     "validate": "npx ts-node scripts/validate-config.ts",
-    "test": "npx ts-node scripts/test-config.ts",
+    "test": "npx ts-node scripts/test-config.ts && npx ts-node scripts/test-workspace-sso.ts",
+    "check-github-ids": "npx ts-node scripts/check-github-ids.ts",
     "check-package-drift": "npx ts-node scripts/check-package-drift.ts",
     "check": "npm run format:check && npm run validate && npm run test",
     "format": "prettier --write .",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.18.6",
+    "jsonata": "^2.2.1",
     "prettier": "^3.7.2",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.2"

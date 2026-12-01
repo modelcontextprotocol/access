@@ -13,6 +13,7 @@ export const ROLE_IDS = {
   MODERATORS: 'moderators',
   SECURITY_MANAGERS: 'security-managers', // GitHub (org security_manager role) and the security@ email group
   SECURITY_TEAM: 'security-team', // GitHub only (MCP Security Team; Cloudflare Access to securityroom.modelcontextprotocol.io)
+  WORKSPACE_SSO: 'workspace-sso',
   ADMINISTRATORS: 'administrators', // Discord only
   COMMUNITY_MANAGERS: 'community-managers', // Discord only
   RELEASE_MANAGERS: 'release-managers', // Discord only

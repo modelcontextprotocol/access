@@ -47,5 +47,13 @@ jobs:
       - name: Validate config
         run: npm run validate
 
+      - name: Test configuration
+        run: npm test
+
+      - name: Verify Workspace SSO GitHub IDs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run check-github-ids
+
       - name: Check formatting
         run: npm run format:check

@@ -987,12 +987,14 @@ export const MEMBERS: readonly Member[] = [
   },
   {
     github: 'sambhav',
+    githubUserId: 16130816,
     email: 'sambhavs.email@gmail.com',
     firstName: 'Sambhav',
     lastName: 'Kothari',
     googleEmailPrefix: 'sambhav',
     discord: '840109459212206090',
     memberOf: [
+      ROLE_IDS.WORKSPACE_SSO,
       ROLE_IDS.MAINTAINERS,
       ROLE_IDS.FILESYSTEMS_WG,
       ROLE_IDS.FILESYSTEMS_WG_LEADS,
