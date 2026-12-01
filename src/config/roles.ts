@@ -433,6 +433,12 @@ export const ROLES: readonly Role[] = [
     discord: { role: 'interceptors working group (synced)' },
   },
   {
+    id: ROLE_IDS.VARIANTS_COLLABORATORS,
+    description: 'Server variants extension collaborators',
+    // No parent team: must not inherit access to other repositories
+    github: { team: 'variants-collaborators' },
+  },
+  {
     id: ROLE_IDS.FILE_UPLOADS_WG,
     description: 'File Uploads Working Group',
     github: { team: 'file-uploads-wg', parent: ROLE_IDS.WORKING_GROUPS },

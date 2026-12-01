@@ -68,6 +68,7 @@ export const ROLE_IDS = {
   MCP_APPS_WG: 'mcp-apps-wg',
   SERVER_CARD_WG: 'server-card-wg',
   INTERCEPTORS_WG: 'interceptors-wg',
+  VARIANTS_COLLABORATORS: 'variants-collaborators', // GitHub only (push on experimental-ext-variants)
   FILE_UPLOADS_WG: 'file-uploads-wg',
   SKILLS_OVER_MCP_WG: 'skills-over-mcp-wg',
   SKILLS_OVER_MCP_WG_LEADS: 'skills-over-mcp-wg-leads',
