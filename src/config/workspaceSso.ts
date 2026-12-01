@@ -1,5 +1,5 @@
 // GitHub sign-in for Google Workspace via a Cloudflare Access SAML app (src/cloudflare.ts).
-// See docs/workspace-sso.md.
+// See README.md "GitHub sign-in for Google Workspace".
 import { GITHUB_ORG } from './accessPolicies';
 import { ROLE_IDS } from './roleIds';
 import { buildRoleLookup } from './roles';

@@ -4,8 +4,7 @@
  * Compares live npm registry state against the expected state declared in
  * src/config/packageAccess.ts and prints a drift report plus a remediation
  * plan of npm CLI commands for a maintainer to run in a single interactive
- * 2FA-authenticated session (see
- * docs/packages.md).
+ * 2FA-authenticated session (see README.md "Package publishing").
  *
  * Read-only: this script never mutates anything. All npm write operations
  * require an interactive 2FA challenge (since August 2026), which is why the
@@ -299,7 +298,7 @@ async function main(): Promise<void> {
   console.log('# Review, then run in ONE interactive npm session (logged in as an org owner).');
   console.log('# Approve a 2FA challenge on npmjs.com and choose "Don\'t ask again for 5 minutes"');
   console.log('# to batch these; add `sleep 2` between commands in longer batches.');
-  console.log('# See docs/packages.md.\n');
+  console.log('# See README.md "Package publishing".\n');
   for (const drift of drifts) {
     for (const command of drift.commands) console.log(command);
   }

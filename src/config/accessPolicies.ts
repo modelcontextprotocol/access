@@ -25,7 +25,7 @@ export interface AccessPolicy {
    * ID of the reusable policy that already exists in Cloudflare. When set, and the
    * `cloudflare:importExistingPolicies` stack config is true, Pulumi adopts this
    * policy instead of creating a new one. See
-   * docs/cloudflare-access.md.
+   * README.md "Security room sign-in".
    */
   cloudflarePolicyId?: string;
   /** Roles whose GitHub team may sign in. Order is preserved in the include rules. */
