@@ -11,7 +11,8 @@ In a reviewed pull request, change their entry in [`users.ts`](../src/config/use
 
 The deploy moves their account into the `/Model Context Protocol/GitHub SSO` organizational unit, including accounts marked `existingGWSUser`. If an admin moves it out by hand, the next deploy moves it back. A refresh does too. Removing the role returns the account to the unit it came from.
 
-Keep Workspace admin accounts out of this unit.
+> [!CAUTION]
+> Keep Workspace admin accounts out of this unit.
 
 ## Configure Google
 
