@@ -6,6 +6,11 @@ import { ROLES, type Role, buildRoleLookup } from './config/roles';
 import { MEMBERS } from './config/users';
 import { ROLE_IDS, type RoleId } from './config/roleIds';
 import { isProvisionedGoogleUser, resolveGoogleMemberEmail } from './config/utils';
+import {
+  getUserOrgUnitPath,
+  moveUserToOrgUnit,
+  restoreUserOrgUnit,
+} from './config/workspaceUserOrgUnit';
 
 const roleLookup = buildRoleLookup();
 // Groups keyed by Google group name
@@ -73,8 +78,9 @@ const mcpOrgUnit = new gworkspace.OrgUnit(
   { ignoreChanges: ['description'] }
 );
 
-// Workspace SSO members are moved here. A Workspace admin assigns the Google SAML profile
-// to this OU in the Admin console (not managed here); removing that assignment is the rollback.
+// Workspace SSO members are moved here by WorkspaceUserOrgUnit below. A Workspace admin
+// assigns the Google SAML profile to this OU in the Admin console (not managed here);
+// removing that assignment is the rollback.
 // See README "GitHub sign-in for Google Workspace".
 const workspaceSsoOrgUnit = new gworkspace.OrgUnit(
   'workspace-sso-org-unit',
@@ -86,6 +92,102 @@ const workspaceSsoOrgUnit = new gworkspace.OrgUnit(
   { ignoreChanges: ['description'] }
 );
 
+// Keeps one account in the GitHub SSO OU for as long as its member has the Workspace SSO
+// role. Creating the resource moves the account in and records the OU it came from;
+// deleting it (the role was removed) moves the account back there. It calls the Directory
+// API directly, so it also works for `existingGWSUser` accounts that Pulumi doesn't manage.
+interface WorkspaceUserOrgUnitInputs {
+  email: string;
+  orgUnitPath: string;
+  /** Where to restore the account to if it was already in `orgUnitPath` when adopted */
+  fallbackOrgUnitPath: string;
+  /** Service account key JSON, the same one the googleworkspace provider uses */
+  credentials: string;
+}
+
+interface WorkspaceUserOrgUnitOutputs extends WorkspaceUserOrgUnitInputs {
+  previousOrgUnitPath: string;
+}
+
+const workspaceUserOrgUnitProvider: pulumi.dynamic.ResourceProvider = {
+  async create(
+    inputs: WorkspaceUserOrgUnitInputs
+  ): Promise<pulumi.dynamic.CreateResult<WorkspaceUserOrgUnitOutputs>> {
+    const previousOrgUnitPath = await moveUserToOrgUnit(
+      inputs.credentials,
+      inputs.email,
+      inputs.orgUnitPath,
+      inputs.fallbackOrgUnitPath
+    );
+    return { id: inputs.email, outs: { ...inputs, previousOrgUnitPath } };
+  },
+
+  async read(
+    id: string,
+    props: WorkspaceUserOrgUnitOutputs
+  ): Promise<pulumi.dynamic.ReadResult<WorkspaceUserOrgUnitOutputs>> {
+    // Self-heal: inputs don't change when an admin moves the account by hand, so Pulumi
+    // would never call update(). Put it back during refresh instead.
+    const current = await getUserOrgUnitPath(props.credentials, props.email);
+    if (current !== undefined && current !== props.orgUnitPath) {
+      await moveUserToOrgUnit(
+        props.credentials,
+        props.email,
+        props.orgUnitPath,
+        props.fallbackOrgUnitPath
+      );
+    }
+    return { id, props };
+  },
+
+  async update(
+    _id: string,
+    olds: WorkspaceUserOrgUnitOutputs,
+    news: WorkspaceUserOrgUnitInputs
+  ): Promise<pulumi.dynamic.UpdateResult<WorkspaceUserOrgUnitOutputs>> {
+    await moveUserToOrgUnit(
+      news.credentials,
+      news.email,
+      news.orgUnitPath,
+      news.fallbackOrgUnitPath
+    );
+    return { outs: { ...news, previousOrgUnitPath: olds.previousOrgUnitPath } };
+  },
+
+  async delete(_id: string, props: WorkspaceUserOrgUnitOutputs): Promise<void> {
+    await restoreUserOrgUnit(
+      props.credentials,
+      props.email,
+      props.orgUnitPath,
+      props.previousOrgUnitPath
+    );
+  },
+};
+
+class WorkspaceUserOrgUnit extends pulumi.dynamic.Resource {
+  public readonly previousOrgUnitPath!: pulumi.Output<string>;
+
+  constructor(
+    name: string,
+    args: {
+      email: pulumi.Input<string>;
+      orgUnitPath: pulumi.Input<string>;
+      fallbackOrgUnitPath: pulumi.Input<string>;
+      credentials: pulumi.Input<string>;
+    },
+    opts?: pulumi.CustomResourceOptions
+  ) {
+    super(
+      workspaceUserOrgUnitProvider,
+      name,
+      { previousOrgUnitPath: undefined, ...args },
+      { ...opts, additionalSecretOutputs: ['credentials'] }
+    );
+  }
+}
+
+const workspaceCredentials = new pulumi.Config('googleworkspace').requireSecret('credentials');
+
 // Provision Google Workspace user accounts for members in roles with provisionUser
 const provisionedUsersByEmail: Record<string, gworkspace.User> = {};
 const newUserPasswords: Record<string, pulumi.Output<string>> = {};
@@ -96,19 +198,12 @@ MEMBERS.forEach((member) => {
   const primaryEmail = `${member.googleEmailPrefix}@modelcontextprotocol.io`;
   const usesWorkspaceSso = member.memberOf.includes(ROLE_IDS.WORKSPACE_SSO);
 
-  if (member.existingGWSUser) {
-    if (usesWorkspaceSso) {
-      pulumi.log.warn(
-        `${primaryEmail} is a Workspace SSO member but not managed by Pulumi; move it to the GitHub SSO OU in the Admin console`
-      );
-    }
-    // Existing GWS users are not managed by Pulumi — the GWS provider's import
-    // validation rejects empty email types that GWS itself sets on primary/alias
-    // emails, and there's no way to fix this at the provider level.
-    // Group memberships for these users are created without dependsOn since the
-    // user already exists in GWS.
-    return;
-  } else {
+  // Existing GWS users are not managed by Pulumi — the GWS provider's import
+  // validation rejects empty email types that GWS itself sets on primary/alias
+  // emails, and there's no way to fix this at the provider level.
+  // Group memberships for these users are created without dependsOn since the
+  // user already exists in GWS.
+  if (!member.existingGWSUser) {
     // Create new user with random password
     const password = new random.RandomPassword(`gws-pwd-${member.googleEmailPrefix}`, {
       length: 24,
@@ -126,18 +221,19 @@ MEMBERS.forEach((member) => {
         password: hashedPassword,
         hashFunction: 'SHA-1',
         changePasswordAtNextLogin: true,
-        // Workspace SSO members are kept in the SSO OU; other users' OU is left to admins.
-        orgUnitPath: usesWorkspaceSso ? workspaceSsoOrgUnit.orgUnitPath : mcpOrgUnit.orgUnitPath,
+        // Only where a new account starts. WorkspaceUserOrgUnit moves Workspace SSO
+        // members afterwards; every other move is left to admins.
+        orgUnitPath: mcpOrgUnit.orgUnitPath,
       },
       {
-        dependsOn: [mcpOrgUnit, workspaceSsoOrgUnit],
+        dependsOn: [mcpOrgUnit],
         ignoreChanges: [
           'recoveryEmail',
           'recoveryPhone',
           'password',
           'hashFunction',
           'changePasswordAtNextLogin',
-          ...(usesWorkspaceSso ? [] : ['orgUnitPath']),
+          'orgUnitPath',
           'archived',
           'suspended',
           'isAdmin',
@@ -166,6 +262,22 @@ MEMBERS.forEach((member) => {
 
     // Track password for export so an admin can retrieve it
     newUserPasswords[primaryEmail] = password.result;
+  }
+
+  if (usesWorkspaceSso) {
+    const provisionedUser = provisionedUsersByEmail[primaryEmail];
+    new WorkspaceUserOrgUnit(
+      `gws-user-ou-${member.googleEmailPrefix}`,
+      {
+        email: primaryEmail,
+        orgUnitPath: workspaceSsoOrgUnit.orgUnitPath,
+        fallbackOrgUnitPath: mcpOrgUnit.orgUnitPath,
+        credentials: workspaceCredentials,
+      },
+      {
+        dependsOn: provisionedUser ? [workspaceSsoOrgUnit, provisionedUser] : [workspaceSsoOrgUnit],
+      }
+    );
   }
 });
 
