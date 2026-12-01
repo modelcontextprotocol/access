@@ -9,7 +9,7 @@
 //   collaborators — so a new repository and its access land in one deploy.
 //
 // To create a new repository (e.g. for a working group), add a managed entry.
-// See README.md "Creating a new repository".
+// See README.md "Create a repository".
 
 export type RepositoryPermission = 'pull' | 'triage' | 'push' | 'maintain' | 'admin';
 

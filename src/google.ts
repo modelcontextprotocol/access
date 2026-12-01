@@ -81,7 +81,7 @@ const mcpOrgUnit = new gworkspace.OrgUnit(
 // Workspace SSO members are moved here by WorkspaceUserOrgUnit below. A Workspace admin
 // assigns the Google SAML profile to this OU in the Admin console (not managed here);
 // removing that assignment is the rollback.
-// See README "GitHub sign-in for Google Workspace".
+// See docs/workspace-sso.md.
 const workspaceSsoOrgUnit = new gworkspace.OrgUnit(
   'workspace-sso-org-unit',
   {
