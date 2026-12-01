@@ -5,10 +5,10 @@
  * Run with: npx ts-node scripts/test-config.ts
  */
 
-import { ROLES, buildRoleLookup, getRolesForPlatform } from '../src/config/roles';
+import { ROLES, buildRoleLookup, getRolesForPlatform, type Role } from '../src/config/roles';
 import { ROLE_IDS, isValidRoleId } from '../src/config/roleIds';
 import { MEMBERS } from '../src/config/users';
-import { hasProvisionUserRole } from '../src/config/utils';
+import { getIneffectiveGrantErrors, hasProvisionUserRole } from '../src/config/utils';
 import {
   NPM_ORG,
   NPM_PACKAGES,
@@ -18,7 +18,11 @@ import {
   NPM_DEFAULT_POLICY,
 } from '../src/config/packageAccess';
 import { ACCESS_POLICIES, getAccessPolicyTeams } from '../src/config/accessPolicies';
-import { REPOSITORY_ACCESS, REPOSITORY_DEFAULTS } from '../src/config/repoAccess';
+import {
+  REPOSITORY_ACCESS,
+  REPOSITORY_DEFAULTS,
+  type RepositoryAccess,
+} from '../src/config/repoAccess';
 import {
   DISCORD_CHANNELS,
   DISCORD_CHANNEL_FLAG_REQUIRE_TAG,
@@ -102,6 +106,59 @@ test('All GitHub parent references are valid', () =>
     const parent = roleLookup.get(r.github.parent);
     return parent && parent.github;
   }));
+
+// Test inherited team permissions
+const grantRoles: Role[] = [
+  { id: ROLE_IDS.STEERING_COMMITTEE, description: '', github: { team: 'top' } },
+  {
+    id: ROLE_IDS.SDK_MAINTAINERS,
+    description: '',
+    github: { team: 'middle', parent: ROLE_IDS.STEERING_COMMITTEE },
+  },
+  {
+    id: ROLE_IDS.TYPESCRIPT_SDK,
+    description: '',
+    github: { team: 'bottom', parent: ROLE_IDS.SDK_MAINTAINERS },
+  },
+];
+const grantErrors = (teams: RepositoryAccess['teams']) =>
+  getIneffectiveGrantErrors([{ repository: 'repo', teams }], grantRoles, []);
+test('A grant below the parent team is rejected', () => {
+  const errors = grantErrors([
+    { team: 'middle', permission: 'admin' },
+    { team: 'bottom', permission: 'push' },
+  ]);
+  return errors.length === 1 && /"push" to team "bottom".*"middle" has "admin"/.test(errors[0]);
+});
+test('A grant below a higher ancestor is rejected when the parent has none', () =>
+  grantErrors([
+    { team: 'bottom', permission: 'pull' },
+    { team: 'top', permission: 'triage' },
+  ]).length === 1);
+test('A grant equal to or above the parent team is accepted', () =>
+  grantErrors([
+    { team: 'middle', permission: 'push' },
+    { team: 'bottom', permission: 'push' },
+  ]).length === 0 &&
+  grantErrors([
+    { team: 'middle', permission: 'triage' },
+    { team: 'bottom', permission: 'maintain' },
+  ]).length === 0);
+test('A grant below an ancestor organization role is rejected', () =>
+  getIneffectiveGrantErrors(
+    [{ repository: 'repo', teams: [{ team: 'bottom', permission: 'push' }] }],
+    grantRoles,
+    [{ team: 'top', role: 'all_repo_admin' }]
+  ).length === 1);
+test('Collaborator teams have no parent team', () =>
+  [ROLE_IDS.REGISTRY_COLLABORATORS, ROLE_IDS.TYPESCRIPT_SDK_COLLABORATORS].every(
+    (id) => roleLookup.get(id)?.github?.parent === undefined
+  ));
+test('A parent may be granted less than its child', () =>
+  grantErrors([
+    { team: 'top', permission: 'pull' },
+    { team: 'bottom', permission: 'admin' },
+  ]).length === 0);
 
 // Test members
 test('MEMBERS array is not empty', () => MEMBERS.length > 0);

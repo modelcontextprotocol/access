@@ -371,7 +371,10 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
   },
   {
     repository: 'static',
-    teams: [{ team: 'registry-wg', permission: 'push' }],
+    teams: [
+      { team: 'registry-wg', permission: 'push' },
+      { team: 'registry-collaborators', permission: 'push' },
+    ],
   },
   {
     repository: 'core-primitives-wg',
