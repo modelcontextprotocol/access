@@ -232,7 +232,10 @@ export const ROLES: readonly Role[] = [
   {
     id: ROLE_IDS.REGISTRY_COLLABORATORS,
     description: 'Registry working group collaborators',
-    github: { team: 'registry-collaborators', parent: ROLE_IDS.REGISTRY_MAINTAINERS },
+    // No parent team: must not inherit registry-wg's admin on registry
+    github: { team: 'registry-collaborators' },
+    discordImplies: [ROLE_IDS.REGISTRY_MAINTAINERS],
+    provisionUser: true,
   },
   {
     id: ROLE_IDS.USE_MCP_MAINTAINERS,
@@ -341,8 +344,10 @@ export const ROLES: readonly Role[] = [
   {
     id: ROLE_IDS.TYPESCRIPT_SDK_COLLABORATORS,
     description: 'TypeScript SDK collaborators',
-    github: { team: 'typescript-sdk-collaborators', parent: ROLE_IDS.TYPESCRIPT_SDK },
-    // GitHub only
+    // No parent team: must not inherit typescript-sdk's admin on typescript-sdk
+    github: { team: 'typescript-sdk-collaborators' },
+    discordImplies: [ROLE_IDS.TYPESCRIPT_SDK],
+    provisionUser: true,
   },
 
   // ===================

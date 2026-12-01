@@ -1,3 +1,5 @@
+import type { OrgRoleAssignment, OrgRoleName } from './orgRoles';
+import type { RepositoryAccess, RepositoryPermission } from './repoAccess';
 import type { RoleId } from './roleIds';
 import type { Role } from './roles';
 
@@ -150,3 +152,67 @@ export {
   type DiscordConfig,
   type GoogleConfig,
 } from './roles';
+
+/** Repository permissions, lowest first. */
+const PERMISSION_ORDER: readonly RepositoryPermission[] = [
+  'pull',
+  'triage',
+  'push',
+  'maintain',
+  'admin',
+];
+
+/** Permission each organization role gives on every repository. */
+const ORG_ROLE_PERMISSIONS: Partial<Record<OrgRoleName, RepositoryPermission>> = {
+  all_repo_read: 'pull',
+  all_repo_triage: 'triage',
+  all_repo_write: 'push',
+  all_repo_maintain: 'maintain',
+  all_repo_admin: 'admin',
+};
+
+/**
+ * Find grants that GitHub ignores. A child team always has at least its
+ * ancestors' access to a repository, from their grants or their organization
+ * roles, so declaring a lower permission for the child has no effect.
+ */
+export function getIneffectiveGrantErrors(
+  repositories: readonly RepositoryAccess[],
+  roles: readonly Role[],
+  orgRoleAssignments: readonly OrgRoleAssignment[]
+): string[] {
+  const rank = (permission: RepositoryPermission | undefined) =>
+    permission ? PERMISSION_ORDER.indexOf(permission) : -1;
+  const orgPermissions = new Map(
+    orgRoleAssignments.map((a) => [a.team, ORG_ROLE_PERMISSIONS[a.role]])
+  );
+  const roleById = new Map<RoleId, Role>(roles.map((role) => [role.id, role]));
+  const roleByTeam = new Map<string, Role>();
+  for (const role of roles) {
+    if (role.github) roleByTeam.set(role.github.team, role);
+  }
+
+  const errors: string[] = [];
+  for (const repo of repositories) {
+    const permissions = new Map(repo.teams?.map((t) => [t.team, t.permission]));
+    for (const [team, permission] of permissions) {
+      const visited = new Set<RoleId>();
+      let parentId = roleByTeam.get(team)?.github?.parent;
+      while (parentId && !visited.has(parentId)) {
+        visited.add(parentId);
+        const ancestor = roleById.get(parentId)?.github;
+        const granted = ancestor && permissions.get(ancestor.team);
+        const fromOrgRole = ancestor && orgPermissions.get(ancestor.team);
+        const inherited = rank(granted) >= rank(fromOrgRole) ? granted : fromOrgRole;
+        if (ancestor && rank(permission) < rank(inherited)) {
+          errors.push(
+            `Repository "${repo.repository}" grants "${permission}" to team "${team}", but its ` +
+              `ancestor team "${ancestor.team}" has "${inherited}", which child teams inherit`
+          );
+        }
+        parentId = ancestor?.parent;
+      }
+    }
+  }
+  return errors;
+}

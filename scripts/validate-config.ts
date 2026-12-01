@@ -6,6 +6,7 @@
  */
 
 import { ROLES, buildRoleLookup } from '../src/config/roles';
+import { ORG_ROLE_ASSIGNMENTS } from '../src/config/orgRoles';
 import { REPOSITORY_ACCESS } from '../src/config/repoAccess';
 import {
   NPM_PACKAGES,
@@ -17,7 +18,11 @@ import { MEMBERS } from '../src/config/users';
 import { ACCESS_POLICIES } from '../src/config/accessPolicies';
 import { DISCORD_CHANNELS, validateDiscordChannels } from '../src/config/channels';
 import { getDiscordRolePermissionErrors } from '../src/config/discordPermissions';
-import { hasProvisionUserRole, resolveGoogleMemberEmail } from '../src/config/utils';
+import {
+  getIneffectiveGrantErrors,
+  hasProvisionUserRole,
+  resolveGoogleMemberEmail,
+} from '../src/config/utils';
 import type { RoleId } from '../src/config/roleIds';
 import { getWorkspaceSsoTable } from '../src/config/workspaceSso';
 
@@ -444,6 +449,13 @@ for (const role of ROLES) {
     );
     hasErrors = true;
   }
+}
+
+// Validate that no team is granted less than it inherits from its ancestors
+console.log('Validating inherited team permissions in repoAccess.ts...');
+for (const error of getIneffectiveGrantErrors(REPOSITORY_ACCESS, ROLES, ORG_ROLE_ASSIGNMENTS)) {
+  console.error(`ERROR: ${error}`);
+  hasErrors = true;
 }
 
 console.log('Validating Workspace SSO members...');
