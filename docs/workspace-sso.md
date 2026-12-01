@@ -1,6 +1,6 @@
 # GitHub sign-in for Google Workspace
 
-Some people sign in to their `@modelcontextprotocol.io` account with GitHub. Cloudflare Access is the SAML identity provider.
+`@modelcontextprotocol.io` accounts are moving to GitHub sign-in, with Cloudflare Access as the SAML identity provider. New accounts should use it from the start. Accounts that haven't moved yet still use a password.
 
 ## Enable someone
 
