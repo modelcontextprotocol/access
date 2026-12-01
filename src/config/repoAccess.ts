@@ -382,12 +382,6 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
   {
     repository: 'financial-services-interest-group',
     teams: [{ team: 'ig-financial-services', permission: 'admin' }],
-    users: [
-      { username: 'aniabot', permission: 'pull' },
-      { username: 'imfing', permission: 'triage' },
-      { username: 'KengoA', permission: 'triage' },
-      { username: 'nitsanh', permission: 'pull' },
-    ],
   },
   {
     repository: 'ext-auth',
@@ -418,11 +412,6 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
     teams: [
       { team: 'core-maintainers', permission: 'push' },
       { team: 'moderators', permission: 'maintain' },
-    ],
-    users: [
-      { username: 'geelen', permission: 'push' },
-      { username: 'markyfyi', permission: 'push' },
-      { username: 'jerryhong1', permission: 'push' },
     ],
   },
   {
@@ -530,7 +519,6 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
       { team: 'steering-committee', permission: 'maintain' },
       { team: 'maintainers', permission: 'pull' },
     ],
-    users: [{ username: 'sambhav', permission: 'admin' }],
   },
   {
     repository: 'community-moderators',
