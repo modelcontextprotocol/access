@@ -33,7 +33,7 @@ npm and PyPI are the exception to automatic deploys. Their expected access is re
 2. Open a pull request. A core maintainer has to approve it.
 3. Merge it. The [Deploy workflow](.github/workflows/deploy.yml) applies it, usually within 10 to 20 minutes.
 
-Manual changes to anything managed here are usually undone by the next deploy.
+Manual changes to anything managed here are usually undone by the next deploy. That includes people added to a team in GitHub's UI. The deploy removes anyone from a team that [`users.ts`](src/config/users.ts) doesn't put them in, up to 20 at a time. A team that lacks someone declared there is skipped with a warning. To list who would be removed, run `npm run sync-team-members`.
 
 ## Common tasks
 
