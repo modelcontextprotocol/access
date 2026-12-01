@@ -209,6 +209,9 @@ test('Collaborator teams have no parent team', () =>
   [ROLE_IDS.REGISTRY_COLLABORATORS, ROLE_IDS.TYPESCRIPT_SDK_COLLABORATORS].every(
     (id) => roleLookup.get(id)?.github?.parent === undefined
   ));
+test('registry-admins has no parent or child teams', () =>
+  roleLookup.get(ROLE_IDS.REGISTRY_ADMINS)?.github?.parent === undefined &&
+  ROLES.every((role) => role.github?.parent !== ROLE_IDS.REGISTRY_ADMINS));
 test('A parent may be granted less than its child', () =>
   grantErrors([
     { team: 'top', permission: 'pull' },

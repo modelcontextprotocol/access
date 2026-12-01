@@ -240,8 +240,9 @@ export const ROLES: readonly Role[] = [
   {
     id: ROLE_IDS.REGISTRY_ADMINS,
     description: 'Registry administrators',
-    google: { group: 'registry-admins' },
-    // Google only - must not allow external members
+    // The registry checks this team when an admin signs in.
+    // No parent team, and must not be a parent: members of child teams would count too
+    github: { team: 'registry-admins' },
   },
   {
     id: ROLE_IDS.USE_MCP_MAINTAINERS,

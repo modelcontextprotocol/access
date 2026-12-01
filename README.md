@@ -51,6 +51,10 @@ Add the group's role to their `memberOf` in [`users.ts`](src/config/users.ts). I
 
 Someone new to the organization gets an invitation by email and has no access until they accept it.
 
+### Add or remove a registry admin
+
+Add `ROLE_IDS.REGISTRY_ADMINS` to their `memberOf`, or remove it. The registry checks the `registry-admins` team each time an admin signs in, and admin tokens that were already issued last up to 5 minutes.
+
 ### Get an @modelcontextprotocol.io account
 
 Maintainers, SDK maintainers and working group members can have one, and sign in to it with GitHub. Add these fields to your entry in [`users.ts`](src/config/users.ts), and add the sign-in role to your `memberOf`:
@@ -119,7 +123,7 @@ The [contributor ladder](https://modelcontextprotocol.io/community/contributor-l
 
 Members need `push` on `modelcontextprotocol` because it only accepts pull requests from people with write access. Their `triage` is granted per repository, because the organization-wide triage role would also cover private ones.
 
-Some teams are outside the ladder: `security-managers`, `security-team`, `workspace-sso`, the `*-auth` and `conformance-auth` code owner teams, the `*-collaborators` teams, `auth-contributors`, `access-maintainers` and `csharp-sdk-admin`.
+Some teams are outside the ladder: `security-managers`, `security-team`, `workspace-sso`, the `*-auth` and `conformance-auth` code owner teams, the `*-collaborators` teams, `auth-contributors`, `access-maintainers`, `registry-admins` and `csharp-sdk-admin`.
 
 ## Discord
 
