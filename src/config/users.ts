@@ -287,6 +287,7 @@ export const MEMBERS: readonly Member[] = [
       ROLE_IDS.TYPESCRIPT_SDK,
       ROLE_IDS.APPEALS,
       ROLE_IDS.RELEASE_MANAGERS,
+      ROLE_IDS.REGISTRY_ADMINS,
     ],
   },
   {
@@ -348,6 +349,7 @@ export const MEMBERS: readonly Member[] = [
       ROLE_IDS.APPEALS,
       ROLE_IDS.SECURITY_MANAGERS,
       ROLE_IDS.SECURITY_TEAM,
+      ROLE_IDS.REGISTRY_ADMINS,
     ],
   },
   {
@@ -985,7 +987,12 @@ export const MEMBERS: readonly Member[] = [
     lastName: 'Dimitrov',
     googleEmailPrefix: 'radoslav',
     existingGWSUser: true,
-    memberOf: [ROLE_IDS.MAINTAINERS, ROLE_IDS.REGISTRY_MAINTAINERS, ROLE_IDS.SKILLS_OVER_MCP_WG],
+    memberOf: [
+      ROLE_IDS.MAINTAINERS,
+      ROLE_IDS.REGISTRY_MAINTAINERS,
+      ROLE_IDS.SKILLS_OVER_MCP_WG,
+      ROLE_IDS.REGISTRY_ADMINS,
+    ],
   },
   {
     github: 'rreichel3',

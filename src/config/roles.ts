@@ -238,6 +238,12 @@ export const ROLES: readonly Role[] = [
     provisionUser: true,
   },
   {
+    id: ROLE_IDS.REGISTRY_ADMINS,
+    description: 'Registry administrators',
+    google: { group: 'registry-admins' },
+    // Google only - must not allow external members
+  },
+  {
     id: ROLE_IDS.USE_MCP_MAINTAINERS,
     description: 'use-mcp maintainers',
     discord: { role: 'use-mcp maintainers (synced)' },
