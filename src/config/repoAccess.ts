@@ -9,7 +9,7 @@
 //   collaborators — so a new repository and its access land in one deploy.
 //
 // To create a new repository (e.g. for a working group), add a managed entry.
-// See README.md "Creating a new repository".
+// See README.md "Create a repository".
 
 export type RepositoryPermission = 'pull' | 'triage' | 'push' | 'maintain' | 'admin';
 
@@ -162,7 +162,7 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
   {
     repository: 'servers',
     // No steering-committee grant: child teams would inherit it, so it would reach
-    // every WG and IG member. Write access comes from the owning team.
+    // every SDK team. Write access comes from the owning team.
     teams: [
       { team: 'reference-servers-maintainers', permission: 'admin' },
       { team: 'auth-maintainers', permission: 'triage' },
@@ -426,7 +426,7 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
     teams: [
       { team: 'lead-maintainers', permission: 'admin' },
       { team: 'core-maintainers', permission: 'admin' },
-      { team: 'steering-committee', permission: 'maintain' },
+      { team: 'steering-committee', permission: 'pull' },
       { team: 'maintainers', permission: 'pull' },
     ],
   },

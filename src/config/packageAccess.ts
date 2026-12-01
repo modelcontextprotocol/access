@@ -10,7 +10,7 @@
 //   Read endpoints still work with a granular access token, so drift is
 //   *detected* by scripts/check-package-drift.ts (run weekly by
 //   .github/workflows/package-drift.yml) and *applied* by a human following
-//   the runbook in the README ("npm & PyPI Package Publishing Access").
+//   README.md "Package publishing".
 // - PyPI: there is no management API at all (collaborators, trusted
 //   publishers and organizations are web-UI only), so the PyPI section below
 //   is declared state for audit plus a manual runbook — nothing is automated.

@@ -32,7 +32,6 @@ if (CLOUDFLARE_ENABLED) {
   // resource, so adopting an existing policy is a two-step process:
   //   1. importExistingPolicies=true: adopt the policy as-is (rule fields ignored)
   //   2. importExistingPolicies=false (or unset): manage the rules from config
-  // See README "Cloudflare Access (security-room)".
   const importExisting = config.getBoolean('importExistingPolicies') ?? false;
 
   const provider = new cloudflare.Provider('cloudflare', {
