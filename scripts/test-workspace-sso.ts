@@ -104,7 +104,7 @@ const MCP_OU = '/Model Context Protocol';
 function fakeDirectory(orgUnitPath: string | undefined) {
   const state = { orgUnitPath, patches: [] as string[] };
   globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
-    if (String(url).includes('oauth2.googleapis.com')) {
+    if (new URL(String(url)).hostname === 'oauth2.googleapis.com') {
       return new Response(JSON.stringify({ access_token: 'token' }));
     }
     assert.match(String(url), /\/users\/octo%40modelcontextprotocol\.io/);
@@ -160,4 +160,13 @@ test('removing the role moves the account back unless an admin already moved it'
     await restoreUserOrgUnit(credentials, email, SSO_OU, MCP_OU);
     assert.deepEqual(untouched.patches, []);
   }
+});
+
+test('errors never repeat the credentials', async () => {
+  fakeDirectory(MCP_OU);
+  const secret = 'not-json-private-key-material';
+  await assert.rejects(moveUserToOrgUnit(secret, email, SSO_OU, MCP_OU), (error: Error) => {
+    assert.equal(error.message, 'googleworkspace:credentials is not a service account key');
+    return true;
+  });
 });

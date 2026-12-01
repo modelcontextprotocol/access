@@ -38,14 +38,33 @@ export function buildServiceAccountAssertion(key: ServiceAccountKey, nowSeconds:
   return `${header}.${claims}.${base64Url(signature)}`;
 }
 
+// Errors from this file end up in the deploy log. None of them include the key, the signed
+// assertion or the access token: JSON.parse and OpenSSL errors can quote their input, so
+// both are replaced with a fixed message, and token responses are never echoed.
+function parseServiceAccountKey(credentials: string): ServiceAccountKey {
+  try {
+    const key = JSON.parse(credentials) as ServiceAccountKey;
+    if (typeof key.client_email === 'string' && typeof key.private_key === 'string') return key;
+  } catch {
+    // fall through to the fixed message
+  }
+  throw new Error('googleworkspace:credentials is not a service account key');
+}
+
 async function getAccessToken(credentials: string): Promise<string> {
-  const key = JSON.parse(credentials) as ServiceAccountKey;
+  const key = parseServiceAccountKey(credentials);
+  let assertion: string;
+  try {
+    assertion = buildServiceAccountAssertion(key, Math.floor(Date.now() / 1000));
+  } catch {
+    throw new Error('Could not sign with the googleworkspace:credentials private key');
+  }
   const response = await fetch(key.token_uri ?? DEFAULT_TOKEN_URI, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: buildServiceAccountAssertion(key, Math.floor(Date.now() / 1000)),
+      assertion,
     }).toString(),
   });
   if (!response.ok) {
