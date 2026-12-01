@@ -91,17 +91,6 @@ export const MEMBERS: readonly Member[] = [
     memberOf: [ROLE_IDS.RUST_SDK],
   },
   {
-    github: 'bhosmer-ant',
-    discord: '1272295077074567242',
-    memberOf: [
-      ROLE_IDS.DOCS_MAINTAINERS,
-      ROLE_IDS.MODERATORS,
-      ROLE_IDS.PYTHON_SDK,
-      ROLE_IDS.TRANSPORT_WG,
-      ROLE_IDS.TYPESCRIPT_SDK,
-    ],
-  },
-  {
     github: 'BobDickinson',
     email: 'bob.dickinson@gmail.com',
     discord: '1175893001202045139',
@@ -449,10 +438,6 @@ export const MEMBERS: readonly Member[] = [
   {
     github: 'ignatov',
     memberOf: [ROLE_IDS.KOTLIN_SDK],
-  },
-  {
-    github: 'ihrpr',
-    memberOf: [ROLE_IDS.DOCS_MAINTAINERS, ROLE_IDS.PYTHON_SDK, ROLE_IDS.TYPESCRIPT_SDK],
   },
   {
     github: 'imfing',
