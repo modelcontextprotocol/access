@@ -8,7 +8,7 @@
 import { ROLES, buildRoleLookup, getRolesForPlatform, type Role } from '../src/config/roles';
 import { ROLE_IDS, isValidRoleId } from '../src/config/roleIds';
 import { MEMBERS } from '../src/config/users';
-import { getIneffectiveGrantErrors, hasProvisionUserRole } from '../src/config/utils';
+import { getTeamGrantErrors, hasProvisionUserRole } from '../src/config/utils';
 import {
   NPM_ORG,
   NPM_PACKAGES,
@@ -122,7 +122,7 @@ const grantRoles: Role[] = [
   },
 ];
 const grantErrors = (teams: RepositoryAccess['teams']) =>
-  getIneffectiveGrantErrors([{ repository: 'repo', teams }], grantRoles, []);
+  getTeamGrantErrors([{ repository: 'repo', teams }], grantRoles, []);
 test('A grant below the parent team is rejected', () => {
   const errors = grantErrors([
     { team: 'middle', permission: 'admin' },
@@ -145,11 +145,62 @@ test('A grant equal to or above the parent team is accepted', () =>
     { team: 'bottom', permission: 'maintain' },
   ]).length === 0);
 test('A grant below an ancestor organization role is rejected', () =>
-  getIneffectiveGrantErrors(
+  getTeamGrantErrors(
     [{ repository: 'repo', teams: [{ team: 'bottom', permission: 'push' }] }],
     grantRoles,
     [{ team: 'top', role: 'all_repo_admin' }]
   ).length === 1);
+test('A triage grant that repeats an inherited one is rejected', () => {
+  const errors = grantErrors([
+    { team: 'top', permission: 'triage' },
+    { team: 'bottom', permission: 'triage' },
+  ]);
+  return errors.length === 1 && /already inherits from its ancestor team "top"/.test(errors[0]);
+});
+test('A pull grant that repeats an inherited one is rejected', () =>
+  grantErrors([
+    { team: 'top', permission: 'pull' },
+    { team: 'middle', permission: 'pull' },
+  ]).length === 1);
+test('The highest ancestor permission counts', () => {
+  const errors = grantErrors([
+    { team: 'top', permission: 'triage' },
+    { team: 'middle', permission: 'push' },
+    { team: 'bottom', permission: 'triage' },
+  ]);
+  return errors.length === 1 && /ancestor team "middle" has "push"/.test(errors[0]);
+});
+test('The highest organization role counts', () =>
+  getTeamGrantErrors(
+    [{ repository: 'repo', teams: [{ team: 'bottom', permission: 'push' }] }],
+    grantRoles,
+    [
+      { team: 'top', role: 'all_repo_admin' },
+      { team: 'top', role: 'all_repo_read' },
+    ]
+  ).length === 1);
+test('A triage grant that repeats the team organization role is rejected', () =>
+  getTeamGrantErrors(
+    [{ repository: 'repo', teams: [{ team: 'top', permission: 'triage' }] }],
+    grantRoles,
+    [{ team: 'top', role: 'all_repo_triage' }]
+  ).length === 1);
+test('A grant without a granted ancestor is accepted', () =>
+  grantErrors([{ team: 'middle', permission: 'triage' }]).length === 0);
+test('A grant below the team organization role is rejected', () =>
+  getTeamGrantErrors(
+    [{ repository: 'repo', teams: [{ team: 'top', permission: 'maintain' }] }],
+    grantRoles,
+    [
+      { team: 'top', role: 'all_repo_admin' },
+      { team: 'top', role: 'security_manager' },
+    ]
+  ).length === 1);
+test('A team may not be listed twice on a repository', () =>
+  grantErrors([
+    { team: 'top', permission: 'push' },
+    { team: 'top', permission: 'pull' },
+  ]).length === 1);
 test('Collaborator teams have no parent team', () =>
   [ROLE_IDS.REGISTRY_COLLABORATORS, ROLE_IDS.TYPESCRIPT_SDK_COLLABORATORS].every(
     (id) => roleLookup.get(id)?.github?.parent === undefined

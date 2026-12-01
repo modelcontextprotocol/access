@@ -163,54 +163,89 @@ const PERMISSION_ORDER: readonly RepositoryPermission[] = [
 ];
 
 /** Permission each organization role gives on every repository. */
-const ORG_ROLE_PERMISSIONS: Partial<Record<OrgRoleName, RepositoryPermission>> = {
+const ORG_ROLE_PERMISSIONS: Record<OrgRoleName, RepositoryPermission> = {
   all_repo_read: 'pull',
   all_repo_triage: 'triage',
   all_repo_write: 'push',
   all_repo_maintain: 'maintain',
   all_repo_admin: 'admin',
+  security_manager: 'pull',
 };
 
+const rankPermission = (permission: RepositoryPermission | undefined) =>
+  permission ? PERMISSION_ORDER.indexOf(permission) : -1;
+
 /**
- * Find grants that GitHub ignores. A child team always has at least its
- * ancestors' access to a repository, from their grants or their organization
- * roles, so declaring a lower permission for the child has no effect.
+ * Find team grants that don't do what they say:
+ *
+ * - A team listed twice on one repository.
+ * - A grant below what the team already has is ignored by GitHub. A team has at
+ *   least its own organization role, and its ancestors' grants and organization
+ *   roles.
+ * - A `pull` or `triage` grant equal to what the team inherits adds nothing.
+ *   Repeating `push` or higher is allowed, because CODEOWNERS only accepts teams
+ *   with their own write access.
  */
-export function getIneffectiveGrantErrors(
+export function getTeamGrantErrors(
   repositories: readonly RepositoryAccess[],
   roles: readonly Role[],
   orgRoleAssignments: readonly OrgRoleAssignment[]
 ): string[] {
-  const rank = (permission: RepositoryPermission | undefined) =>
-    permission ? PERMISSION_ORDER.indexOf(permission) : -1;
-  const orgPermissions = new Map(
-    orgRoleAssignments.map((a) => [a.team, ORG_ROLE_PERMISSIONS[a.role]])
-  );
   const roleById = new Map<RoleId, Role>(roles.map((role) => [role.id, role]));
   const roleByTeam = new Map<string, Role>();
   for (const role of roles) {
     if (role.github) roleByTeam.set(role.github.team, role);
   }
+  const orgPermissions = new Map<string, RepositoryPermission>();
+  for (const { team, role } of orgRoleAssignments) {
+    const permission = ORG_ROLE_PERMISSIONS[role];
+    if (rankPermission(permission) > rankPermission(orgPermissions.get(team))) {
+      orgPermissions.set(team, permission);
+    }
+  }
 
   const errors: string[] = [];
   for (const repo of repositories) {
-    const permissions = new Map(repo.teams?.map((t) => [t.team, t.permission]));
-    for (const [team, permission] of permissions) {
+    const granted = new Map<string, RepositoryPermission>();
+    for (const { team, permission } of repo.teams ?? []) {
+      if (granted.has(team)) {
+        errors.push(`Repository "${repo.repository}" grants access to team "${team}" twice`);
+      }
+      granted.set(team, permission);
+    }
+
+    for (const [team, permission] of granted) {
+      const grant = `Repository "${repo.repository}" grants "${permission}" to team "${team}"`;
+      const own = orgPermissions.get(team);
+      if (rankPermission(permission) < rankPermission(own)) {
+        errors.push(`${grant}, but its organization role gives it "${own}"`);
+      }
+
+      let inherited: RepositoryPermission | undefined;
+      let source: string | undefined;
+      if (permission === own && rankPermission(permission) < rankPermission('push')) {
+        errors.push(`${grant}, which its organization role already gives it`);
+      }
       const visited = new Set<RoleId>();
       let parentId = roleByTeam.get(team)?.github?.parent;
       while (parentId && !visited.has(parentId)) {
         visited.add(parentId);
         const ancestor = roleById.get(parentId)?.github;
-        const granted = ancestor && permissions.get(ancestor.team);
-        const fromOrgRole = ancestor && orgPermissions.get(ancestor.team);
-        const inherited = rank(granted) >= rank(fromOrgRole) ? granted : fromOrgRole;
-        if (ancestor && rank(permission) < rank(inherited)) {
-          errors.push(
-            `Repository "${repo.repository}" grants "${permission}" to team "${team}", but its ` +
-              `ancestor team "${ancestor.team}" has "${inherited}", which child teams inherit`
-          );
+        if (!ancestor) break;
+        for (const candidate of [granted.get(ancestor.team), orgPermissions.get(ancestor.team)]) {
+          if (rankPermission(candidate) > rankPermission(inherited)) {
+            inherited = candidate;
+            source = ancestor.team;
+          }
         }
-        parentId = ancestor?.parent;
+        parentId = ancestor.parent;
+      }
+      if (rankPermission(permission) < rankPermission(inherited)) {
+        errors.push(
+          `${grant}, but its ancestor team "${source}" has "${inherited}", which child teams inherit`
+        );
+      } else if (permission === inherited && rankPermission(permission) < rankPermission('push')) {
+        errors.push(`${grant}, which it already inherits from its ancestor team "${source}"`);
       }
     }
   }

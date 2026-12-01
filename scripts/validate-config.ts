@@ -19,7 +19,7 @@ import { ACCESS_POLICIES } from '../src/config/accessPolicies';
 import { DISCORD_CHANNELS, validateDiscordChannels } from '../src/config/channels';
 import { getDiscordRolePermissionErrors } from '../src/config/discordPermissions';
 import {
-  getIneffectiveGrantErrors,
+  getTeamGrantErrors,
   hasProvisionUserRole,
   resolveGoogleMemberEmail,
 } from '../src/config/utils';
@@ -451,9 +451,9 @@ for (const role of ROLES) {
   }
 }
 
-// Validate that no team is granted less than it inherits from its ancestors
-console.log('Validating inherited team permissions in repoAccess.ts...');
-for (const error of getIneffectiveGrantErrors(REPOSITORY_ACCESS, ROLES, ORG_ROLE_ASSIGNMENTS)) {
+// Validate that team grants do what they say (see getTeamGrantErrors)
+console.log('Validating team grants in repoAccess.ts...');
+for (const error of getTeamGrantErrors(REPOSITORY_ACCESS, ROLES, ORG_ROLE_ASSIGNMENTS)) {
   console.error(`ERROR: ${error}`);
   hasErrors = true;
 }
