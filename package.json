@@ -8,6 +8,7 @@
     "validate": "npx ts-node scripts/validate-config.ts",
     "test": "npx ts-node scripts/test-config.ts && npx ts-node scripts/test-workspace-sso.ts",
     "check-github-ids": "npx ts-node scripts/check-github-ids.ts",
+    "sync-team-members": "npx ts-node scripts/sync-team-members.ts",
     "check-package-drift": "npx ts-node scripts/check-package-drift.ts",
     "check": "npm run format:check && npm run validate && npm run test",
     "format": "prettier --write .",

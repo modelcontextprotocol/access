@@ -6,7 +6,8 @@
  */
 
 import { ROLES, buildRoleLookup, getRolesForPlatform, type Role } from '../src/config/roles';
-import { ROLE_IDS, isValidRoleId } from '../src/config/roleIds';
+import { ROLE_IDS, isValidRoleId, type RoleId } from '../src/config/roleIds';
+import { assertSafeToRemove, declaredTeamMembers, planRemovals } from '../src/config/teamSync';
 import { MEMBERS } from '../src/config/users';
 import { getTeamGrantErrors, hasProvisionUserRole } from '../src/config/utils';
 import {
@@ -217,6 +218,58 @@ test('A parent may be granted less than its child', () =>
     { team: 'top', permission: 'pull' },
     { team: 'bottom', permission: 'admin' },
   ]).length === 0);
+
+// Team member sync
+const syncDeclared = new Map([
+  ['parent', new Set<string>()],
+  ['child', new Set(['alice'])],
+]);
+const plan = (team: string, members: string[], invited: string[] = []) => {
+  const { removals, skipped } = planRemovals([{ team, members, invited }], syncDeclared);
+  return `${removals.map((r) => r.login).join()}|${skipped.length}`;
+};
+test('Sync keeps declared members, whatever the case', () => plan('child', ['Alice']) === '|0');
+test('Sync removes undeclared members', () => plan('child', ['alice', 'bob']) === 'bob|0');
+test('Sync removes everyone from a team with none declared', () =>
+  plan('parent', ['alice']) === 'alice|0');
+test('Sync removes undeclared invitations', () => plan('child', ['alice'], ['bob']) === 'bob|0');
+test('Sync counts an invitation as present', () => plan('child', ['bob'], ['alice']) === 'bob|0');
+test('Sync skips a team that lacks a declared member', () => plan('child', ['bob']) === '|1');
+test('Sync ignores teams that are not managed', () => plan('other', ['bob']) === '|0');
+test('Sync refuses to remove too many people', () => {
+  const removals = ['a', 'b'].map((login) => ({ team: 'child', login }));
+  assertSafeToRemove(removals, 2);
+  try {
+    assertSafeToRemove(removals, 1);
+    return false;
+  } catch {
+    return true;
+  }
+});
+test('Sync declares the members of two roles that share a team', () => {
+  const role = (id: RoleId) => ({ id, description: '', github: { team: 'shared' } });
+  const declared = declaredTeamMembers(
+    [
+      { github: 'alice', memberOf: [ROLE_IDS.GO_SDK] },
+      { github: 'bob', memberOf: [ROLE_IDS.RUST_SDK] },
+    ],
+    [role(ROLE_IDS.GO_SDK), role(ROLE_IDS.RUST_SDK)]
+  );
+  return [...declared.get('shared')!].join() === 'alice,bob';
+});
+test('Sync declares every member of every managed team', () => {
+  const declared = declaredTeamMembers();
+  return ROLES.every(
+    (r) =>
+      !r.github ||
+      MEMBERS.every(
+        (m) =>
+          !m.github ||
+          !m.memberOf.includes(r.id) ||
+          declared.get(r.github!.team)?.has(m.github.toLowerCase())
+      )
+  );
+});
 
 // Test members
 test('MEMBERS array is not empty', () => MEMBERS.length > 0);

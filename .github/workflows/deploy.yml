@@ -116,3 +116,9 @@ jobs:
           pulumi config set githubBillingEmail "$ORG_BILLING_EMAIL" --secret --stack prod
           pulumi config set cloudflare:roleManagementToken "$CLOUDFLARE_ROLE_MANAGEMENT_TOKEN" --secret --stack prod
           make up
+
+      # Pulumi manages only the memberships it created. Remove anyone else from managed teams.
+      - name: Sync team members
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: npm run sync-team-members -- --apply
