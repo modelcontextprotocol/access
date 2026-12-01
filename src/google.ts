@@ -76,6 +76,9 @@ const mcpOrgUnit = new gworkspace.OrgUnit(
 // Workspace SSO members live here. The Google SAML profile is assigned to this OU in the
 // Admin console (not managed here); removing that assignment is the rollback.
 // See README "GitHub sign-in for Google Workspace".
+// To adopt an OU created in the Admin console, set `mcp-access:workspaceSsoOrgUnitImportId`
+// to its ID (`id:...`) for one deploy, then remove it.
+const workspaceSsoOrgUnitImportId = new pulumi.Config().get('workspaceSsoOrgUnitImportId');
 const workspaceSsoOrgUnit = new gworkspace.OrgUnit(
   'workspace-sso-org-unit',
   {
@@ -83,7 +86,7 @@ const workspaceSsoOrgUnit = new gworkspace.OrgUnit(
     description: 'GitHub sign-in through Cloudflare Access',
     parentOrgUnitPath: mcpOrgUnit.orgUnitPath,
   },
-  { ignoreChanges: ['description'] }
+  { ignoreChanges: ['description'], import: workspaceSsoOrgUnitImportId }
 );
 
 // Provision Google Workspace user accounts for members in roles with provisionUser
