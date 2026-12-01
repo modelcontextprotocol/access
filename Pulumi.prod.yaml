@@ -11,3 +11,7 @@ config:
   # The dashboard-created policy was adopted by the first deploy of #195 and is now
   # managed from config. Leave this "false" so deploys apply the declared rules.
   cloudflare:importExistingPolicies: "false"
+  # GitHub sign-in for Google Workspace (see README): SP values from the modern
+  # Google SAML profile. Legacy SSO stays disabled.
+  cloudflare:googleSamlEntityId: https://accounts.google.com/samlrp/035ezb1t4kdf8xs
+  cloudflare:googleSamlAcsUrl: https://accounts.google.com/samlrp/035ezb1t4kdf8xs/acs
