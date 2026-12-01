@@ -104,7 +104,6 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
       { team: 'ruby-sdk', permission: 'push' },
       { team: 'rust-sdk', permission: 'push' },
       { team: 'sdk-maintainers', permission: 'push' },
-      { team: 'security-ig', permission: 'admin' },
       { team: 'steering-committee', permission: 'push' },
       { team: 'swift-sdk', permission: 'push' },
       { team: 'transport-wg', permission: 'push' },
@@ -315,7 +314,6 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
       { team: 'core-maintainers', permission: 'admin' },
       { team: 'moderators', permission: 'maintain' },
     ],
-    users: [{ username: 'geelen', permission: 'admin' }],
   },
   {
     repository: 'example-remote-client',
