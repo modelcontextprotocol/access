@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { test } from 'node:test';
 import jsonata from 'jsonata';
 import { ROLE_IDS } from '../src/config/roleIds';
@@ -10,6 +11,11 @@ import {
   SAML_ATTRIBUTE_TRANSFORM,
   UNMAPPED_NAME_ID,
 } from '../src/config/workspaceSso';
+import {
+  buildServiceAccountAssertion,
+  moveUserToOrgUnit,
+  restoreUserOrgUnit,
+} from '../src/config/workspaceUserOrgUnit';
 
 const pilot: Member = {
   github: 'octo',
@@ -84,4 +90,83 @@ test('the attribute transform sends one constant attribute', async () => {
       source: 'cloudflare-access',
     }
   );
+});
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const credentials = JSON.stringify({
+  client_email: 'svc@example.iam.gserviceaccount.com',
+  private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+});
+const SSO_OU = '/Model Context Protocol/GitHub SSO';
+const MCP_OU = '/Model Context Protocol';
+
+/** Stand-in for Google: one account in `orgUnitPath`, or no account when undefined. */
+function fakeDirectory(orgUnitPath: string | undefined) {
+  const state = { orgUnitPath, patches: [] as string[] };
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (new URL(String(url)).hostname === 'oauth2.googleapis.com') {
+      return new Response(JSON.stringify({ access_token: 'token' }));
+    }
+    assert.match(String(url), /\/users\/octo%40modelcontextprotocol\.io/);
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer token');
+    if (state.orgUnitPath === undefined) return new Response('{}', { status: 404 });
+    if (init?.method === 'PATCH') {
+      state.orgUnitPath = JSON.parse(String(init.body)).orgUnitPath;
+      state.patches.push(state.orgUnitPath!);
+    }
+    return new Response(JSON.stringify({ orgUnitPath: state.orgUnitPath }));
+  }) as typeof fetch;
+  return state;
+}
+
+test('the service account assertion is signed and scoped to user management', () => {
+  const assertion = buildServiceAccountAssertion(JSON.parse(credentials), 1000);
+  const [header, claims, signature] = assertion.split('.');
+  assert.ok(
+    createVerify('RSA-SHA256')
+      .update(`${header}.${claims}`)
+      .verify(publicKey, Buffer.from(signature, 'base64url'))
+  );
+  assert.deepEqual(JSON.parse(Buffer.from(claims, 'base64url').toString()), {
+    iss: 'svc@example.iam.gserviceaccount.com',
+    scope: 'https://www.googleapis.com/auth/admin.directory.user',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: 1000,
+    exp: 1600,
+  });
+});
+
+test('adding the role moves the account in and remembers where it was', async () => {
+  const directory = fakeDirectory('/Elsewhere');
+  assert.equal(await moveUserToOrgUnit(credentials, email, SSO_OU, MCP_OU), '/Elsewhere');
+  assert.deepEqual(directory.patches, [SSO_OU]);
+
+  // Already in the OU (moved by hand before): nothing to do, restore to the fallback later
+  const adopted = fakeDirectory(SSO_OU);
+  assert.equal(await moveUserToOrgUnit(credentials, email, SSO_OU, MCP_OU), MCP_OU);
+  assert.deepEqual(adopted.patches, []);
+
+  fakeDirectory(undefined);
+  await assert.rejects(moveUserToOrgUnit(credentials, email, SSO_OU, MCP_OU));
+});
+
+test('removing the role moves the account back unless an admin already moved it', async () => {
+  const directory = fakeDirectory(SSO_OU);
+  await restoreUserOrgUnit(credentials, email, SSO_OU, '/Elsewhere');
+  assert.deepEqual(directory.patches, ['/Elsewhere']);
+
+  for (const current of ['/Moved By Admin', undefined]) {
+    const untouched = fakeDirectory(current);
+    await restoreUserOrgUnit(credentials, email, SSO_OU, MCP_OU);
+    assert.deepEqual(untouched.patches, []);
+  }
+});
+
+test('errors never repeat the credentials', async () => {
+  fakeDirectory(MCP_OU);
+  const secret = 'not-json-private-key-material';
+  await assert.rejects(moveUserToOrgUnit(secret, email, SSO_OU, MCP_OU), (error: Error) => {
+    assert.equal(error.message, 'googleworkspace:credentials is not a service account key');
+    return true;
+  });
 });
