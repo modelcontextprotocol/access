@@ -73,10 +73,18 @@ const mcpOrgUnit = new gworkspace.OrgUnit(
   { ignoreChanges: ['description'] }
 );
 
-// Workspace SSO members are moved here. A Workspace admin owns the OU and assigns the
-// Google SAML profile to it in the Admin console; removing that assignment is the rollback.
+// Workspace SSO members are moved here. A Workspace admin assigns the Google SAML profile
+// to this OU in the Admin console (not managed here); removing that assignment is the rollback.
 // See README "GitHub sign-in for Google Workspace".
-const WORKSPACE_SSO_ORG_UNIT_PATH = '/Model Context Protocol/GitHub SSO';
+const workspaceSsoOrgUnit = new gworkspace.OrgUnit(
+  'workspace-sso-org-unit',
+  {
+    name: 'GitHub SSO',
+    description: 'GitHub sign-in through Cloudflare Access',
+    parentOrgUnitPath: mcpOrgUnit.orgUnitPath,
+  },
+  { ignoreChanges: ['description'] }
+);
 
 // Provision Google Workspace user accounts for members in roles with provisionUser
 const provisionedUsersByEmail: Record<string, gworkspace.User> = {};
@@ -119,10 +127,10 @@ MEMBERS.forEach((member) => {
         hashFunction: 'SHA-1',
         changePasswordAtNextLogin: true,
         // Workspace SSO members are kept in the SSO OU; other users' OU is left to admins.
-        orgUnitPath: usesWorkspaceSso ? WORKSPACE_SSO_ORG_UNIT_PATH : mcpOrgUnit.orgUnitPath,
+        orgUnitPath: usesWorkspaceSso ? workspaceSsoOrgUnit.orgUnitPath : mcpOrgUnit.orgUnitPath,
       },
       {
-        dependsOn: [mcpOrgUnit],
+        dependsOn: [mcpOrgUnit, workspaceSsoOrgUnit],
         ignoreChanges: [
           'recoveryEmail',
           'recoveryPhone',

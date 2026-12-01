@@ -134,7 +134,7 @@ Cloudflare Access acts as the SAML identity provider for Google Workspace. The `
 
 Use a modern Google Workspace SAML profile and keep legacy SSO disabled. Configure the profile with the Cloudflare Access SSO URL, entity ID and signing certificate. Set `cloudflare:googleSamlEntityId` and `cloudflare:googleSamlAcsUrl` together using the values from that profile. With both values unset, the app uses placeholders under the reserved `.invalid` domain. The Access edit token can change which Workspace identity Cloudflare signs.
 
-A Workspace admin owns the `/Model Context Protocol/GitHub SSO` organizational unit and assigns the SAML profile to it in the Admin console. Removing the assignment is the rollback. Pulumi moves every Pulumi-managed member with the Workspace SSO role into that OU. Members with `existingGWSUser` aren't managed by Pulumi, so a Workspace admin moves them by hand (the deploy logs a warning). Removing the role doesn't move the account back: Pulumi stops managing its OU, and until an admin moves it out, the account can't sign in.
+Pulumi creates the `/Model Context Protocol/GitHub SSO` organizational unit and moves every Pulumi-managed member with the Workspace SSO role into it. A Workspace admin assigns the SAML profile to that OU in the Admin console. Removing the assignment is the rollback. Members with `existingGWSUser` aren't managed by Pulumi, so a Workspace admin moves them by hand (the deploy logs a warning). Removing the role doesn't move the account back: Pulumi stops managing its OU, and until an admin moves it out, the account can't sign in.
 
 For accounts in that OU, confirm that post-SSO verification applies, 2-Step Verification is enforced, and each user is enrolled. Keep Workspace admin accounts out of the OU.
 
