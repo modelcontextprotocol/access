@@ -1117,11 +1117,6 @@ export const MEMBERS: readonly Member[] = [
     memberOf: [ROLE_IDS.MEMBERS, ROLE_IDS.SKILLS_OVER_MCP_WG],
   },
   {
-    github: 'tobinsouth',
-    discord: '865072069779521556',
-    memberOf: [ROLE_IDS.REFERENCE_SERVERS_MAINTAINERS],
-  },
-  {
     github: 'toby',
     email: 'toby@modelcontextprotocol.io',
     discord: '560155411777323048',
