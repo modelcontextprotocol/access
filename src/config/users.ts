@@ -276,7 +276,6 @@ export const MEMBERS: readonly Member[] = [
       ROLE_IDS.TYPESCRIPT_SDK,
       ROLE_IDS.APPEALS,
       ROLE_IDS.RELEASE_MANAGERS,
-      ROLE_IDS.REGISTRY_ADMINS,
     ],
   },
   {
@@ -655,6 +654,7 @@ export const MEMBERS: readonly Member[] = [
       ROLE_IDS.TYPESCRIPT_SDK,
       ROLE_IDS.APPEALS,
       ROLE_IDS.RELEASE_MANAGERS,
+      ROLE_IDS.REGISTRY_ADMINS,
     ],
   },
   {

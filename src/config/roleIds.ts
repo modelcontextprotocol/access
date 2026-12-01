@@ -31,7 +31,7 @@ export const ROLE_IDS = {
   REFERENCE_SERVERS_MAINTAINERS: 'reference-servers-maintainers',
   REGISTRY_MAINTAINERS: 'registry-maintainers',
   REGISTRY_COLLABORATORS: 'registry-collaborators', // GitHub only
-  REGISTRY_ADMINS: 'registry-admins', // Google only
+  REGISTRY_ADMINS: 'registry-admins', // GitHub only (admin sign-in to the registry)
   USE_MCP_MAINTAINERS: 'use-mcp-maintainers',
 
   // ===================
