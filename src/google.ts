@@ -4,7 +4,7 @@ import * as gworkspace from '@pulumi/googleworkspace';
 import * as random from '@pulumi/random';
 import { ROLES, type Role, buildRoleLookup } from './config/roles';
 import { MEMBERS } from './config/users';
-import type { RoleId } from './config/roleIds';
+import { ROLE_IDS, type RoleId } from './config/roleIds';
 import { isProvisionedGoogleUser, resolveGoogleMemberEmail } from './config/utils';
 
 const roleLookup = buildRoleLookup();
@@ -73,6 +73,19 @@ const mcpOrgUnit = new gworkspace.OrgUnit(
   { ignoreChanges: ['description'] }
 );
 
+// Workspace SSO members live here. The Google SAML profile is assigned to this OU in the
+// Admin console (not managed here); removing that assignment is the rollback.
+// See README "GitHub sign-in for Google Workspace".
+const workspaceSsoOrgUnit = new gworkspace.OrgUnit(
+  'workspace-sso-org-unit',
+  {
+    name: 'Workspace SSO',
+    description: 'GitHub sign-in through Cloudflare Access',
+    parentOrgUnitPath: mcpOrgUnit.orgUnitPath,
+  },
+  { ignoreChanges: ['description'] }
+);
+
 // Provision Google Workspace user accounts for members in roles with provisionUser
 const provisionedUsersByEmail: Record<string, gworkspace.User> = {};
 const newUserPasswords: Record<string, pulumi.Output<string>> = {};
@@ -81,8 +94,14 @@ MEMBERS.forEach((member) => {
   if (!isProvisionedGoogleUser(member, roleLookup)) return;
 
   const primaryEmail = `${member.googleEmailPrefix}@modelcontextprotocol.io`;
+  const usesWorkspaceSso = member.memberOf.includes(ROLE_IDS.WORKSPACE_SSO);
 
   if (member.existingGWSUser) {
+    if (usesWorkspaceSso) {
+      pulumi.log.warn(
+        `${primaryEmail} is a Workspace SSO member but not managed by Pulumi; move it to the Workspace SSO OU in the Admin console`
+      );
+    }
     // Existing GWS users are not managed by Pulumi — the GWS provider's import
     // validation rejects empty email types that GWS itself sets on primary/alias
     // emails, and there's no way to fix this at the provider level.
@@ -107,17 +126,18 @@ MEMBERS.forEach((member) => {
         password: hashedPassword,
         hashFunction: 'SHA-1',
         changePasswordAtNextLogin: true,
-        orgUnitPath: mcpOrgUnit.orgUnitPath,
+        // Workspace SSO members are kept in the SSO OU; other users' OU is left to admins.
+        orgUnitPath: usesWorkspaceSso ? workspaceSsoOrgUnit.orgUnitPath : mcpOrgUnit.orgUnitPath,
       },
       {
-        dependsOn: [mcpOrgUnit],
+        dependsOn: [mcpOrgUnit, workspaceSsoOrgUnit],
         ignoreChanges: [
           'recoveryEmail',
           'recoveryPhone',
           'password',
           'hashFunction',
           'changePasswordAtNextLogin',
-          'orgUnitPath',
+          ...(usesWorkspaceSso ? [] : ['orgUnitPath']),
           'archived',
           'suspended',
           'isAdmin',
