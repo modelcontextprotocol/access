@@ -356,7 +356,8 @@ export const ROLES: readonly Role[] = [
   {
     id: ROLE_IDS.WORKING_GROUPS,
     description: 'MCP Working Groups',
-    github: { team: 'working-groups', parent: ROLE_IDS.STEERING_COMMITTEE },
+    // No parent team: groups must not inherit steering-committee repo permissions
+    github: { team: 'working-groups' },
     // No discord - organizational container
     // Covers all working groups via github.parent (e.g. transport-wg, tasks-events-wg)
     provisionUser: true,
@@ -488,7 +489,8 @@ export const ROLES: readonly Role[] = [
   {
     id: ROLE_IDS.INTEREST_GROUPS,
     description: 'Interest Groups',
-    github: { team: 'interest-groups', parent: ROLE_IDS.STEERING_COMMITTEE },
+    // No parent team: groups must not inherit steering-committee repo permissions
+    github: { team: 'interest-groups' },
     // No discord - organizational container
   },
   {

@@ -201,6 +201,10 @@ test('A team may not be listed twice on a repository', () =>
     { team: 'top', permission: 'push' },
     { team: 'top', permission: 'pull' },
   ]).length === 1);
+test('Group teams do not inherit from teams outside the groups', () =>
+  [ROLE_IDS.WORKING_GROUPS, ROLE_IDS.INTEREST_GROUPS].every(
+    (id) => roleLookup.get(id)?.github?.parent === undefined
+  ));
 test('Collaborator teams have no parent team', () =>
   [ROLE_IDS.REGISTRY_COLLABORATORS, ROLE_IDS.TYPESCRIPT_SDK_COLLABORATORS].every(
     (id) => roleLookup.get(id)?.github?.parent === undefined
