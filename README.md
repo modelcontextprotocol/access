@@ -43,15 +43,17 @@ Someone new to the organization gets an invitation by email and has no access un
 
 ### Get an @modelcontextprotocol.io account
 
-Maintainers, SDK maintainers and working group members can have one. Add these fields to your entry in [`users.ts`](src/config/users.ts):
+Maintainers, SDK maintainers and working group members can have one, and sign in to it with GitHub. Add these fields to your entry in [`users.ts`](src/config/users.ts), and add the sign-in role to your `memberOf`:
 
 ```ts
+githubUserId: 12345678, // the "id" at https://api.github.com/users/your-username
 firstName: 'Your',
 lastName: 'Name',
 googleEmailPrefix: 'yourname', // yourname@modelcontextprotocol.io
+memberOf: [/* your roles, */ ROLE_IDS.WORKSPACE_SSO],
 ```
 
-After the deploy, ask an admin for your first password. Admins find it with `pulumi stack output --show-secrets newGWSUserPasswords`.
+After the deploy, enter your new address on the Google sign-in page and it sends you to GitHub. If you already have an account with a password, add `githubUserId` and `ROLE_IDS.WORKSPACE_SSO` to switch. Workspace admins keep their passwords. See [GitHub sign-in for Google Workspace](docs/workspace-sso.md).
 
 ### Create a repository
 
