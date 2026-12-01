@@ -480,7 +480,7 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
   },
   {
     repository: 'ext-server-card',
-    teams: [{ team: 'server-card-wg', permission: 'maintain' }],
+    teams: [{ team: 'server-card-wg', permission: 'push' }],
   },
   {
     repository: 'mcpb',
