@@ -79,7 +79,7 @@ const mcpOrgUnit = new gworkspace.OrgUnit(
 const workspaceSsoOrgUnit = new gworkspace.OrgUnit(
   'workspace-sso-org-unit',
   {
-    name: 'Workspace SSO',
+    name: 'GitHub SSO',
     description: 'GitHub sign-in through Cloudflare Access',
     parentOrgUnitPath: mcpOrgUnit.orgUnitPath,
   },
@@ -99,7 +99,7 @@ MEMBERS.forEach((member) => {
   if (member.existingGWSUser) {
     if (usesWorkspaceSso) {
       pulumi.log.warn(
-        `${primaryEmail} is a Workspace SSO member but not managed by Pulumi; move it to the Workspace SSO OU in the Admin console`
+        `${primaryEmail} is a Workspace SSO member but not managed by Pulumi; move it to the GitHub SSO OU in the Admin console`
       );
     }
     // Existing GWS users are not managed by Pulumi — the GWS provider's import
