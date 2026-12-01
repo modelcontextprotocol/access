@@ -794,6 +794,10 @@ export const MEMBERS: readonly Member[] = [
     memberOf: [ROLE_IDS.INTERCEPTORS_WG],
   },
   {
+    github: 'nuzzles',
+    memberOf: [ROLE_IDS.MEMBERS],
+  },
+  {
     github: 'Nyholm',
     discord: '466593085984342016',
     memberOf: [ROLE_IDS.PHP_SDK],
