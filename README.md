@@ -11,7 +11,6 @@ This repository decides who has access to what in the MCP project: GitHub, Googl
 - [GitHub sign-in for Google Workspace](#github-sign-in-for-google-workspace)
 - [Package publishing](#package-publishing)
 - [Deployment, secrets and keys](#deployment-secrets-and-keys)
-- [First-time setup](#first-time-setup)
 
 ## Where things are
 
@@ -64,7 +63,7 @@ googleEmailPrefix: 'yourname', // yourname@modelcontextprotocol.io
 memberOf: [/* your roles, */ ROLE_IDS.WORKSPACE_SSO],
 ```
 
-After the deploy, enter your new address on the Google sign-in page and it sends you to GitHub. If you already have an account with a password, add `githubUserId` and `ROLE_IDS.WORKSPACE_SSO` to switch. Workspace admins keep their passwords. See [GitHub sign-in for Google Workspace](#github-sign-in-for-google-workspace).
+After the deploy, enter your new address on the Google sign-in page and it sends you to GitHub. If you already have an account, add `githubUserId` and `ROLE_IDS.WORKSPACE_SSO` to use GitHub sign-in. Workspace admins keep their passwords. See [GitHub sign-in for Google Workspace](#github-sign-in-for-google-workspace).
 
 ### Create a repository
 
@@ -87,7 +86,7 @@ Organization members can't create repositories directly. Add an entry with `sett
 - Use lowercase names with hyphens. Extensions start with `ext-`, or `experimental-ext-` while they're experimental.
 - At least one team or person needs `admin`.
 - Removing the entry archives the repository. Only an organization owner can delete it.
-- Entries without `settings` are for repositories that already existed, and only their access is managed. To manage one fully, run `pulumi import` before you add `settings`, or the deploy fails.
+- An entry without `settings` manages only who has access. Before adding `settings` to an existing repository, run `pulumi import`, or the deploy fails.
 - Don't rename an entry in place, because that archives the old repository and creates a new one. [`repoAccess.ts`](src/config/repoAccess.ts) has the steps.
 - A repository that was archived by hand stays archived.
 
@@ -96,11 +95,10 @@ Organization members can't create repositories directly. Add an entry with `sett
 People get access through teams. These rules explain most of what you'll see:
 
 - **Core and lead maintainers are admins of every repository**, through an organization role.
-- **A child team gets everything its parent has.** SDK teams are under `sdk-maintainers`, which is under `steering-committee`, so they get its `triage` on `modelcontextprotocol`, `.github`, `inspector` and `quickstart-resources`, `pull` on `maintainer-docs`, and `push` on the archived `docs`.
-- **Working and interest groups inherit nothing from `steering-committee`.** A group has its own grants and those of its group parent. `working-groups` and `interest-groups` have `push` on the archived `docs`.
+- **A child team gets everything its parent has.** SDK teams are under `sdk-maintainers`, which is under `steering-committee`, so they get its `triage` on `modelcontextprotocol`, `.github`, `inspector` and `quickstart-resources`, `pull` on `maintainer-docs`, and `push` on `docs`.
+- **Working and interest groups inherit nothing from `steering-committee`.** A group has its own grants and those of its group parent.
 - **Some teams must not have a parent**, so that they can't inherit access. Comments in [`roles.ts`](src/config/roles.ts) mark them.
-- **`servers` lists its teams one by one.** It has no `steering-committee` grant, because that would reach every SDK team.
-- **`security-ig` has an old `admin` grant on `docs`.** No other repository grants it access.
+- **On `servers`, grant teams one by one.** Don't give it to `steering-committee`, because that would reach every SDK team.
 - **Grants to one person** (`users` in `repoAccess.ts`) are exceptions. Prefer a team.
 
 `npm run validate` rejects a grant that is lower than what the team already has, a `pull` or `triage` grant that repeats it, and a team listed twice. Repeating `push` or higher is allowed, because CODEOWNERS only accepts teams with their own write access.
@@ -189,20 +187,13 @@ Cloudflare only counts direct members of a team. Someone in `python-sdk` doesn't
 
 If Cloudflare turned someone away before they had access, they need to revoke **Cloudflare Access** in their GitHub settings (**Applications**, then **Authorized OAuth Apps**) and sign in again. Until then, Cloudflare uses the team list from their earlier sign-in.
 
-### One-time setup
+### Replace the Cloudflare token
 
-1. In the **MCP Domain Account** on Cloudflare, create a token with only **Account > Access: Apps and Policies > Edit**. Name it for this purpose, such as `mcp-access: Access policy role management`, and don't use it for anything else.
-2. Save it as `CLOUDFLARE_ROLE_MANAGEMENT_TOKEN` in the `production` environment. The deploy stops if it's missing, because Pulumi would otherwise delete the policies.
-3. The account ID and identity provider ID aren't secret. They're in [`Pulumi.prod.yaml`](Pulumi.prod.yaml).
-
-Adopting a policy that already exists takes two deploys:
-
-1. Deploy with `cloudflare:importExistingPolicies: "true"` in `Pulumi.prod.yaml`. This imports the policy as it is, using its `cloudflarePolicyId`.
-2. Set the value back to `"false"` in a second pull request. That deploy applies the rules in the config. Leave it off afterwards.
+In the **MCP Domain Account** on Cloudflare, create a token with only **Account > Access: Apps and Policies > Edit**. Save it as `CLOUDFLARE_ROLE_MANAGEMENT_TOKEN` in the `production` environment, and use it for nothing else. The deploy stops if it's missing.
 
 ## GitHub sign-in for Google Workspace
 
-`@modelcontextprotocol.io` accounts are moving to GitHub sign-in, with Cloudflare Access as the SAML identity provider. New accounts should use it from the start. Accounts that haven't moved yet still use a password.
+People sign in to their `@modelcontextprotocol.io` account with GitHub. Cloudflare Access is the SAML identity provider.
 
 ### Enable someone
 
@@ -256,8 +247,6 @@ npm organization members come from the `npm` field in [`users.ts`](src/config/us
 - **Add a maintainer:** under **Manage project > Collaborators**, invite them by PyPI username. They have no access until they accept the email. Then record them in `packageAccess.ts` and in the `pypi` field of `users.ts`.
 - **Add a trusted publisher:** under **Manage project > Publishing**, add the GitHub repository and workflow. Prefer this to API tokens.
 
-The PyPI name `modelcontextprotocol` belongs to someone unrelated to the project, so MCP packages use names that start with `mcp`. Taking over the name would need a [PEP 541](https://peps.python.org/pep-0541/) request. Moving the projects to a free [PyPI community organization](https://docs.pypi.org/organization-accounts/) would let teams manage access to them.
-
 ## Deployment, secrets and keys
 
 Every merge to `main` runs the [Deploy workflow](.github/workflows/deploy.yml). You can also start it by hand on `main`.
@@ -294,7 +283,7 @@ Pull requests run on `refs/pull/<number>/merge`, so `preview` can't be limited t
 | `ORG_BILLING_EMAIL`                | Billing email of the GitHub organization                            |
 | `DISCORD_BOT_TOKEN`                | Token of the Discord bot                                            |
 | `DISCORD_GUILD_ID`                 | ID of the Discord server                                            |
-| `CLOUDFLARE_ROLE_MANAGEMENT_TOKEN` | [Cloudflare Access token](#one-time-setup)                          |
+| `CLOUDFLARE_ROLE_MANAGEMENT_TOKEN` | [Cloudflare Access token](#replace-the-cloudflare-token)            |
 
 All of them are set in `production`. The deploy stops before changing anything if a secret is missing.
 
@@ -322,52 +311,3 @@ To replace the key, generate a new one in the App settings and run this. Then de
 ```bash
 gh secret set DEPLOY_APP_PRIVATE_KEY --env production -R modelcontextprotocol/access < key.pem
 ```
-
-## First-time setup
-
-These steps were done once, when the project was set up.
-
-### 1. Service account
-
-```bash
-# Create the project and enable the APIs
-gcloud projects create mcp-access-prod
-gcloud config set project mcp-access-prod
-gcloud services enable storage.googleapis.com
-gcloud services enable admin.googleapis.com
-gcloud services enable groupssettings.googleapis.com
-
-# Create the service account
-gcloud iam service-accounts create pulumi-svc \
-  --display-name="MCP Access Management Service Account" \
-  --description="Service account for Pulumi state and Google Workspace management"
-
-# Let it manage the Pulumi state
-gcloud projects add-iam-policy-binding mcp-access-prod \
-  --member="serviceAccount:pulumi-svc@mcp-access-prod.iam.gserviceaccount.com" \
-  --role="roles/storage.admin"
-
-# Create a key
-gcloud iam service-accounts keys create sa-key.json \
-  --iam-account=pulumi-svc@mcp-access-prod.iam.gserviceaccount.com
-
-# Create the bucket for the Pulumi state
-gsutil mb gs://mcp-access-prod-pulumi-state
-```
-
-In the Google Workspace Admin console, open **Account > Admin roles**. Choose **Groups Admin**, or a custom role that can read, create, update and delete groups and read and update their members. Click **Assign service accounts** and add `pulumi-svc@mcp-access-prod.iam.gserviceaccount.com`.
-
-### 2. Pulumi stack
-
-```bash
-pulumi login gs://mcp-access-prod-pulumi-state
-
-export PULUMI_CONFIG_PASSPHRASE_FILE=passphrase.prod.txt
-pulumi stack init prod
-
-pulumi config set --secret googleworkspace:credentials "$(cat sa-key.json)"
-```
-
-### 3. GitHub secrets
-
-Add the values listed in [Environments and secrets](#environments-and-secrets) to the `production` environment. `GCP_PROD_SERVICE_ACCOUNT_KEY` is the content of `sa-key.json`, and `PULUMI_PROD_PASSPHRASE` is the passphrase from step 2. Delete `sa-key.json` afterwards.
