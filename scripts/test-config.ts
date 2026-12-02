@@ -207,9 +207,11 @@ test('Group teams do not inherit from teams outside the groups', () =>
     (id) => roleLookup.get(id)?.github?.parent === undefined
   ));
 test('Collaborator teams have no parent team', () =>
-  [ROLE_IDS.REGISTRY_COLLABORATORS, ROLE_IDS.TYPESCRIPT_SDK_COLLABORATORS].every(
-    (id) => roleLookup.get(id)?.github?.parent === undefined
-  ));
+  [
+    ROLE_IDS.REGISTRY_COLLABORATORS,
+    ROLE_IDS.TYPESCRIPT_SDK_COLLABORATORS,
+    ROLE_IDS.VARIANTS_COLLABORATORS,
+  ].every((id) => roleLookup.get(id)?.github?.parent === undefined));
 test('registry-admins has no parent or child teams', () =>
   roleLookup.get(ROLE_IDS.REGISTRY_ADMINS)?.github?.parent === undefined &&
   ROLES.every((role) => role.github?.parent !== ROLE_IDS.REGISTRY_ADMINS));

@@ -243,7 +243,7 @@ export const MEMBERS: readonly Member[] = [
     lastName: 'Degiorgio',
     discord: '602175181133316105',
     googleEmailPrefix: 'kdegiorgio',
-    memberOf: [ROLE_IDS.MEMBERS, ROLE_IDS.INTERCEPTORS_WG],
+    memberOf: [ROLE_IDS.MEMBERS, ROLE_IDS.INTERCEPTORS_WG, ROLE_IDS.VARIANTS_COLLABORATORS],
   },
   {
     github: 'dend',
@@ -1002,6 +1002,7 @@ export const MEMBERS: readonly Member[] = [
       ROLE_IDS.FINANCIAL_SERVICES_IG,
       ROLE_IDS.INFRASTRUCTURE_WG,
       ROLE_IDS.INTERCEPTORS_WG,
+      ROLE_IDS.VARIANTS_COLLABORATORS,
       ROLE_IDS.SKILLS_OVER_MCP_WG,
       ROLE_IDS.SKILLS_OVER_MCP_WG_LEADS,
     ],
@@ -1064,7 +1065,7 @@ export const MEMBERS: readonly Member[] = [
     firstName: 'Steven',
     lastName: 'Chen',
     googleEmailPrefix: 'chenruiyang',
-    memberOf: [ROLE_IDS.INTERCEPTORS_WG],
+    memberOf: [ROLE_IDS.INTERCEPTORS_WG, ROLE_IDS.VARIANTS_COLLABORATORS],
   },
   {
     github: 'sunishsheth2009',

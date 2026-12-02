@@ -460,6 +460,40 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
     repository: 'mcp-spec-tpm',
     teams: [{ team: 'infrastructure-wg', permission: 'admin' }],
   },
+  // Core and lead maintainers are admins of the repositories below through their
+  // organization role, so it isn't repeated here.
+  {
+    repository: 'actions',
+    teams: [],
+  },
+  {
+    repository: 'agents-ig',
+    teams: [{ team: 'agents-ig', permission: 'push' }],
+  },
+  {
+    repository: 'dns',
+    teams: [],
+  },
+  {
+    repository: 'experimental-ext-variants',
+    teams: [{ team: 'variants-collaborators', permission: 'push' }],
+  },
+  {
+    repository: 'ext-server-card',
+    teams: [{ team: 'server-card-wg', permission: 'push' }],
+  },
+  {
+    repository: 'mcpb',
+    teams: [{ team: 'mcpb-maintainers', permission: 'admin' }],
+  },
+  {
+    repository: 'servers-archived',
+    teams: [],
+  },
+  {
+    repository: 'transports-wg',
+    teams: [{ team: 'transport-wg', permission: 'push' }],
+  },
 ];
 
 // GitHub Projects V2 permissions are NOT managed by Pulumi - no support yet
