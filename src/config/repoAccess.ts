@@ -331,6 +331,7 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
       { team: 'mcp-apps-wg', permission: 'push' },
       { team: 'mcp-apps-sdk', permission: 'admin' },
     ],
+    users: [{ username: 'felixweinberger', permission: 'push' }],
   },
   {
     repository: 'progressive-disclosure-wg',
