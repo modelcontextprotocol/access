@@ -40,10 +40,11 @@ export interface RepositoryAccess {
    * name-already-exists error. Adopt it with `pulumi import` first. The
    * `repository` key of a managed entry is also the Pulumi resource name, so
    * renaming it in place archives the old repository and creates a new one.
-   * To rename, do three things in order: rename the repository on GitHub,
-   * rename the resources in state with `pulumi state rename`
-   * (`repository-<old>` to `repository-<new>`, and `repo-<old>` to
-   * `repo-<new>`), then change the key.
+   * To rename an access-only entry after its repository was renamed on GitHub,
+   * deploy `retainOnDelete: true` on its collaborators resource, then change the
+   * key, then drop the option. Otherwise deleting the old resource follows
+   * GitHub's redirect and removes the repository's access. These steps
+   * don't cover managed entries.
    */
   settings?: RepositorySettings;
   teams?: Array<{
