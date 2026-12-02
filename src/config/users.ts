@@ -795,6 +795,7 @@ export const MEMBERS: readonly Member[] = [
   },
   {
     github: 'nuzzles',
+    githubUserId: 48108917,
     discord: '144492524340379648',
     firstName: 'Spencer',
     lastName: 'Imbleau',
