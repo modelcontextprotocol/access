@@ -330,6 +330,7 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
       { team: 'moderators', permission: 'maintain' },
       { team: 'mcp-apps-wg', permission: 'push' },
       { team: 'mcp-apps-sdk', permission: 'admin' },
+      { team: 'typescript-sdk', permission: 'push' },
     ],
   },
   {
