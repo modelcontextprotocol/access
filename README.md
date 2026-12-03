@@ -208,7 +208,7 @@ In a reviewed pull request, change their entry in [`users.ts`](src/config/users.
 
 The deploy moves their account into the `/Model Context Protocol/GitHub SSO` organizational unit, including accounts marked `existingGWSUser`. If an admin moves it out by hand, the next deploy moves it back. A refresh does too. Removing the role returns the account to the unit it came from.
 
-If a person has multiple GitHub accounts, keep a separate roster entry and numeric ID for each login. Put the Workspace email prefix and the SSO role on the one entry the person uses to sign in. The other entries retain their own GitHub roles. For example, `dend` signs in to `den@modelcontextprotocol.io`; `localden` has its own GitHub ID and team memberships. To switch sign-in accounts, move the Workspace identity and SSO role together in one reviewed change and check the Google group memberships in the preview.
+If a person has multiple GitHub accounts, keep a separate roster entry and numeric ID for each login. Put the Workspace email prefix and the SSO role on the one entry the person uses to sign in. The other entries retain their own GitHub roles. For example, `localden` signs in to `den@modelcontextprotocol.io`; `dend` has its own GitHub ID and team memberships. To switch sign-in accounts, move the Workspace identity and SSO role together in one reviewed change and check the Google group memberships in the preview.
 
 > [!CAUTION]
 > Keep Workspace admin accounts out of this unit.

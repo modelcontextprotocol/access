@@ -299,13 +299,10 @@ export const MEMBERS: readonly Member[] = [
   {
     github: 'dend',
     githubUserId: 1389609,
-    discord: '1351224014143754260',
     firstName: 'Den',
     lastName: 'Delimarsky',
-    googleEmailPrefix: 'den',
-    existingGWSUser: true,
+    skipGoogleUserProvisioning: true,
     memberOf: [
-      ROLE_IDS.WORKSPACE_SSO,
       ROLE_IDS.AUTH_MAINTAINERS,
       ROLE_IDS.CORE_MAINTAINERS,
       ROLE_IDS.LEAD_MAINTAINERS,
@@ -747,8 +744,13 @@ export const MEMBERS: readonly Member[] = [
   {
     github: 'localden',
     githubUserId: 53200638,
-    skipGoogleUserProvisioning: true,
+    discord: '1351224014143754260',
+    firstName: 'Den',
+    lastName: 'Delimarsky',
+    googleEmailPrefix: 'den',
+    existingGWSUser: true,
     memberOf: [
+      ROLE_IDS.WORKSPACE_SSO,
       ROLE_IDS.AUTH_MAINTAINERS,
       ROLE_IDS.CORE_MAINTAINERS,
       ROLE_IDS.LEAD_MAINTAINERS,
