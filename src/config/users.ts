@@ -247,6 +247,9 @@ export const MEMBERS: readonly Member[] = [
   },
   {
     github: 'dend',
+    githubUserId: 1389609,
+    firstName: 'Den',
+    lastName: 'Delimarsky',
     skipGoogleUserProvisioning: true,
     memberOf: [
       ROLE_IDS.AUTH_MAINTAINERS,
