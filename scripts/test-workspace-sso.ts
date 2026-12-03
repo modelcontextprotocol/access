@@ -50,6 +50,17 @@ test('the pilot team requires a GitHub identity and a current provisioning role'
   assert.throws(() => getWorkspaceSsoTable([pilot, { ...pilot, googleEmailPrefix: 'cat' }]));
 });
 
+test('only the designated GitHub login can sign in to a shared Workspace identity', async () => {
+  const secondary: Member = { github: 'octo-work', githubUserId: 84, memberOf: [ROLE_IDS.GO_SDK] };
+  const transform = jsonata(buildNameIdTransform(getWorkspaceSsoTable([pilot, secondary])));
+  const claims = { ...identity, email };
+  assert.equal(await transform.evaluate({ ...claims, id: pilot.githubUserId }), email);
+  assert.equal(
+    await transform.evaluate({ ...claims, id: secondary.githubUserId }),
+    UNMAPPED_NAME_ID
+  );
+});
+
 test('NameID uses the numeric ID and org', async () => {
   const transform = jsonata(buildNameIdTransform({ 42: email }));
   for (const id of [42, '42']) assert.equal(await transform.evaluate({ ...identity, id }), email);
