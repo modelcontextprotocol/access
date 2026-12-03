@@ -50,7 +50,7 @@ jobs:
       - name: Test configuration
         run: npm test
 
-      - name: Verify Workspace SSO GitHub IDs
+      - name: Verify GitHub IDs
         env:
           GH_TOKEN: ${{ github.token }}
         run: npm run check-github-ids
