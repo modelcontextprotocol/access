@@ -12,7 +12,7 @@ jobs:
   preview:
     name: PR Preview Changes
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     # No environment, provider credentials, production state or write token.
     steps:
       - name: Checkout proposed merge
@@ -133,9 +133,6 @@ jobs:
           REVIEW: ${{ steps.revisions.outputs.review }}
         run: |
           mkdir -p "$RUNNER_TEMP/preview-report"
-          node proposed/scripts/resource-graph-diff.cjs \
-            "$RUNNER_TEMP/graph-base/graph.json" \
-            "$RUNNER_TEMP/graph-proposed/graph.json" --json > "$RUNNER_TEMP/preview-counts.json"
           jq --arg base "$BASE_SHA" --arg head "$HEAD_SHA" --arg merge "$MERGE_SHA" --argjson review "$REVIEW" \
             '{baseCount,proposedCount,added,removed,changed} + {baseSha: $base, headSha: $head, mergeSha: $merge, review: $review}' "$RUNNER_TEMP/preview-counts.json" \
             > "$RUNNER_TEMP/preview-report/summary.json"
