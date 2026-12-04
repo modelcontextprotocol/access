@@ -40,3 +40,32 @@ test('ignores property order and Discord role set ordering, not ordered arrays',
 test('rejects duplicate resource identities', () => {
   assert.throws(() => compare([item('a'), item('a')], []), /Duplicate resource/);
 });
+
+test('detects effective provider, parent, alias, dependencies and secret changes', () => {
+  const before = item('a', { value: 'x' }, {
+    provider: 'old', parent: 'root', aliasesList: [], dependenciesList: ['a'],
+  });
+  for (const patch of [
+    { provider: 'new' },
+    { parent: 'other' },
+    { aliasesList: [{ urn: 'old' }] },
+    { dependenciesList: [] },
+  ]) {
+    const after = { ...before, options: { ...before.options, ...patch } };
+    assert.equal(compare([before], [after]).changed.length, 1);
+  }
+  const secret = { '4dabf18193072939515e22adb298388d': '1b47061264138c4ac30d75fd1eb44270', value: 'x' };
+  assert.equal(compare([before], [{ ...before, inputs: { value: secret } }]).changed.length, 1);
+});
+
+test('distinguishes same-named resources by URN', () => {
+  const a = { ...item('child'), urn: 'parent-a::child' };
+  const b = { ...item('child'), urn: 'parent-b::child' };
+  assert.deepEqual(compare([a, b], [b, a]), { added: [], removed: [], changed: [] });
+});
+
+test('captures output and invocation differences', () => {
+  const a = { ...item('stack'), outputs: { secret: true }, calls: [{ token: 'x' }] };
+  assert.equal(compare([a], [{ ...a, outputs: { secret: false } }]).changed.length, 1);
+  assert.equal(compare([a], [{ ...a, calls: [{ token: 'y' }] }]).changed.length, 1);
+});
