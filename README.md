@@ -273,12 +273,31 @@ A refresh isn't read-only. `make refresh` and `pulumi preview --refresh` can cha
 
 Secrets belong to a GitHub environment (**Settings > Environments**). Don't store them at repository level, where every branch can read them.
 
-| Environment  | Used by                                                         | Branches       |
-| ------------ | --------------------------------------------------------------- | -------------- |
-| `production` | [`deploy.yml`](.github/workflows/deploy.yml)                    | `main` only    |
-| `preview`    | [`preview.yml`](.github/workflows/preview.yml) on pull requests | No restriction |
+| Environment  | Used by                                      | Branches    |
+| ------------ | -------------------------------------------- | ----------- |
+| `production` | [`deploy.yml`](.github/workflows/deploy.yml) | `main` only |
+| `preview`    | Reserved for a future trusted live preview   | See below   |
 
-Pull requests run on `refs/pull/<number>/merge`, so `preview` can't be limited to `main`. Anyone who can push a branch can use what's in it.
+The pull request [Preview workflow](.github/workflows/preview.yml) no longer attaches either
+environment. It runs the actual Pulumi program using SDK mocks and synthetic configuration,
+with network disabled during graph recording. It compares the desired resources from the base
+commit and proposed merge commit and publishes the difference in the job summary. It does not
+read the production state or call live providers. It works for fork PRs too.
+
+The graph is advisory: it captures resource registrations, inputs and selected lifecycle options,
+not provider behavior, implicit dependencies or live drift. Changes to the recorder or program
+can affect the result; this is not an authorization check. Dynamic provider implementation changes
+are excluded from the comparison. Discord role ID lists are compared as sets. Review code changes
+separately.
+
+To compare local snapshots, run `node scripts/resource-graph.cjs /tmp/graph.json` after installing
+dependencies in each checkout, using the same recorder for both. Run
+`node scripts/resource-graph-diff.cjs BASE.json PROPOSED.json --expect-no-changes` for a migration
+that must preserve the desired graph. Do not supply real credentials.
+
+Do not add production secrets to `preview` or repository-level Actions secrets. A future real
+preview must execute trusted code from protected `main` and load only validated proposed data,
+or use a separately reviewed code execution path.
 
 | Name                               | What it is                                                          |
 | ---------------------------------- | ------------------------------------------------------------------- |
@@ -293,7 +312,7 @@ Pull requests run on `refs/pull/<number>/merge`, so `preview` can't be limited t
 
 All of them are set in `production`. The deploy stops before changing anything if a secret is missing.
 
-`preview` has only its own App's two values, so the Pulumi preview is skipped on pull requests. To turn it on, first add required reviewers to `preview`, then the other secrets. It fails if only some of them are there.
+The mock preview needs none of these values. Keep the separate preview App for a future trusted live preview; do not restore the old PR-code execution path.
 
 ### Deploy App
 
@@ -310,7 +329,7 @@ The deploy signs in to GitHub as the `mcp-access-deploy` App, which is installed
 
 The App has no access to repository contents on purpose. Because of that, repositories with `settings` may show the same merge settings as changed on every deploy, and creating a repository from a `template` doesn't work.
 
-**Its private key is as powerful as an organization admin.** Keep it in `production` and nowhere else. `preview` uses a separate App with only **Metadata: read** and **Custom organization roles: read**.
+**Its private key is as powerful as an organization admin.** Keep it in `production` and nowhere else. A future live preview should use a separate App with only **Metadata: read** and **Custom organization roles: read**.
 
 To replace the key, generate a new one in the App settings and run this. Then delete the old key and the local file.
 
