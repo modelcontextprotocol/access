@@ -15,7 +15,7 @@ Proposal for discussion; no changes to existing access or governance are made by
 | Concept | Purpose |
 | --- | --- |
 | User | Verified identity across providers |
-| Role | Users and nested roles; provider-specific membership |
+| Role | Direct user membership and provider-specific configuration |
 | Resource | Infrastructure settings and access grants |
 | Owner | Existing user or role eligible to approve changes |
 | Policy | Protected rules defining allowed operations and approval requirements |
@@ -81,12 +81,15 @@ lastName: User
 
 ### Roles and membership
 
+Keep the existing role definition, including GitHub team hierarchy.
+
 `config/roles/infrastructure-wg/role.yaml`
 
 ```yaml
 description: Infrastructure Working Group
 github:
   team: infrastructure-wg
+  parent: working-groups
 discord:
   role: infrastructure working group (synced)
 ```
@@ -94,25 +97,12 @@ discord:
 `config/roles/infrastructure-wg/members.yaml`
 
 ```yaml
-users:
-  - example-user
-roles: []
+- example-user
 ```
 
-Adding a member is a small edit to this file. A role can also contain other roles. For example, the parent role can inherit Infrastructure WG members only for the specified platforms:
+Membership is just a list of user IDs. GitHub team nesting uses `github.parent`; where needed, retain the existing `discordImplies` list in `role.yaml` for Discord-specific implied roles. No generic nested-role or platform-filter schema.
 
-`config/roles/working-groups/members.yaml`
-
-```yaml
-users: []
-roles:
-  - id: infrastructure-wg
-    platforms:
-      - github
-      - discord
-```
-
-Preserve existing provider-specific inheritance, including Workspace provisioning eligibility via GitHub relationships. Discord-only inheritance must not grant GitHub access; direct-only grants must remain direct-only.
+Preserve existing provider semantics, including Workspace provisioning eligibility through GitHub parent teams and direct-only grants. Discord implications must not grant GitHub access.
 
 ### Resources: create, own and manage
 
@@ -122,18 +112,16 @@ A facilitator or maintainer can propose a new experimental repository, its initi
 
 ```yaml
 description: Experimental MCP extension
-visibility: public
-managed: true
 topics:
   - mcp
 pages:
-  enabled: true
-  source:
-    branch: main
-    path: /docs
+  branch: main
+  path: /docs
 ```
 
-Pages is an illustrative proposed addition to the repository schema, not an existing capability of Access. It may be configured when creating the repository or enabled later, subject to policy and source availability.
+Use the existing repository settings shape and protected defaults (public visibility by default). A repository with `resource.yaml` is managed; one with only access configuration is access-only. Adoption, removal and retirement still require explicit lifecycle handling; adding or removing a file alone must not silently adopt or archive infrastructure.
+
+`pages` is a proposed extension, not an existing capability. It can be set at creation or later, subject to policy and source availability. Omission does not silently disable an existing site.
 
 `config/resources/github/repositories/experimental-ext-example/access.yaml`
 
@@ -147,7 +135,6 @@ roles:
 `config/resources/github/repositories/experimental-ext-example/owners.yaml`
 
 ```yaml
-users: []
 roles:
   - infrastructure-wg-leads
 ```
@@ -170,18 +157,17 @@ trustedPublisher:
   workflow: .github/workflows/release.yml
 ```
 
-Illustrative schema: resolve verified registry identities from roles and enforce centrally maintained baseline maintainers and trusted-publishing policy. Changing a publisher repository or workflow is a sensitive operation, not a routine grant.
+The package directory identifies the package within the configured registry namespace. Resolve verified registry identities from roles and enforce centrally maintained baseline maintainers and trusted-publishing policy. Changing a publisher repository or workflow is a sensitive operation, not a routine grant.
 
 npm and PyPI already have declared publishing access in `src/config/packageAccess.ts`. The current implementation documents interactive npm 2FA for mutations and no PyPI management API. For these providers, self-service means a reviewed, authorised request and declarative desired state, followed by manual execution by an authorised registry administrator and verification/drift reporting where supported. A merged PR alone must not claim that registry access was applied. Preserve unverified roster caveats and do not treat unknown access as absent.
 
 ### Owners
 
-The same ownership format applies to a role or a resource.
+The same ownership format applies to a role or a resource. List existing user IDs under `users` and/or existing role IDs under `roles`; omit unused keys. The example lead role is illustrative and must exist before it can be assigned.
 
 `config/roles/infrastructure-wg/owners.yaml`
 
 ```yaml
-users: []
 roles:
   - infrastructure-wg-leads
 ```
@@ -335,8 +321,8 @@ Existing PR: [#292](https://github.com/modelcontextprotocol/access/pull/292).
 
 Existing PR: [#291](https://github.com/modelcontextprotocol/access/pull/291), revise to YAML.
 
-- Discover files automatically with TypeScript runtime schemas (Zod) and inferred types; retain compatible `MEMBERS` and `ROLES` interfaces.
-- Bound parser inputs; reject duplicate keys, aliases, custom tags, unknown fields, unexpected files and unsafe paths/symlinks. Validate unique normalized identities, generated Workspace addresses, references, provider identifiers, cycles and multiple GitHub parents; preserve intentionally separate accounts.
+- Discover files automatically with TypeScript runtime schemas (Zod) and inferred types; retain compatible `MEMBERS` and `ROLES` interfaces, existing provider-specific role fields and a plain user-ID membership list.
+- Bound parser inputs; reject duplicate keys, aliases, custom tags, unknown fields, unexpected files and unsafe paths/symlinks. Validate unique normalized identities, generated Workspace addresses, references, provider identifiers, GitHub parent and Discord implication cycles; preserve intentionally separate accounts.
 - **Done when:** original and migrated identities, provisioning fields, role definitions, direct membership and inheritance match semantically; mock preview has no unintended changes; invalid inputs have regression tests. Coordinate roster changes such as [#252](https://github.com/modelcontextprotocol/access/pull/252).
 
 ### 3. Declarative resources
