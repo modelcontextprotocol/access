@@ -5,10 +5,18 @@ function canonical(value, field) {
   if (Array.isArray(value)) {
     const items = value.map((item) => canonical(item));
     return [
-      'expectedRoleIds', 'managedRoleIds', 'dependenciesList', 'urnsList',
-      'ignorechangesList', 'replaceonchangesList', 'additionalsecretoutputsList',
-      'aliasurnsList', 'replaceWithList',
-    ].includes(field) ? items.sort() : items;
+      'expectedRoleIds',
+      'managedRoleIds',
+      'dependenciesList',
+      'urnsList',
+      'ignorechangesList',
+      'replaceonchangesList',
+      'additionalsecretoutputsList',
+      'aliasurnsList',
+      'replaceWithList',
+    ].includes(field)
+      ? items.sort()
+      : items;
   }
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(
@@ -80,9 +88,16 @@ if (require.main === module) {
     console.log('');
     console.log('### ' + kind);
     // No raw values are published: even a mock input can contain a secret.
-    const escape = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\r\n]/g, ' ');
+    const escape = (value) =>
+      String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/[\r\n]/g, ' ');
     const baseIndex = new Map(base.map((item) => [identity(item), canonicalResource(item)]));
-    const proposedIndex = new Map(proposed.map((item) => [identity(item), canonicalResource(item)]));
+    const proposedIndex = new Map(
+      proposed.map((item) => [identity(item), canonicalResource(item)])
+    );
     for (const key of diff[kind].slice(0, 500)) {
       console.log('- <code>' + escape(key).slice(0, 512) + '</code>');
       if (kind !== 'changed') continue;
@@ -92,9 +107,18 @@ if (require.main === module) {
         if (JSON.stringify(a[section]) === JSON.stringify(b[section])) continue;
         const left = a[section] ?? {};
         const right = b[section] ?? {};
-        const fields = [...new Set([...Object.keys(left), ...Object.keys(right)])]
-          .filter((field) => JSON.stringify(left[field]) !== JSON.stringify(right[field]));
-        console.log('  - ' + section + ': ' + fields.slice(0, 30).map((field) => escape(field).slice(0, 128)).join(', '));
+        const fields = [...new Set([...Object.keys(left), ...Object.keys(right)])].filter(
+          (field) => JSON.stringify(left[field]) !== JSON.stringify(right[field])
+        );
+        console.log(
+          '  - ' +
+            section +
+            ': ' +
+            fields
+              .slice(0, 30)
+              .map((field) => escape(field).slice(0, 128))
+              .join(', ')
+        );
       }
     }
     if (diff[kind].length > 500) console.log('- Remaining entries omitted.');
