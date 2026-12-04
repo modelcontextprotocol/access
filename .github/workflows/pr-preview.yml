@@ -38,7 +38,7 @@ jobs:
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "head=$head" >> "$GITHUB_OUTPUT"
           echo "merge=$merge" >> "$GITHUB_OUTPUT"
-          if git diff --quiet "$base" "$merge" -- src ':!src/config' scripts package.json package-lock.json Pulumi.yaml Pulumi.prod.yaml .github/workflows; then
+          if git diff --quiet "$base" "$merge" -- src scripts package.json package-lock.json Pulumi.yaml Pulumi.prod.yaml .github/workflows; then
             echo "review=false" >> "$GITHUB_OUTPUT"
           else
             echo "review=true" >> "$GITHUB_OUTPUT"
@@ -108,7 +108,8 @@ jobs:
             --security-opt no-new-privileges --tmpfs /tmp \
             --user "$(id -u):$(id -g)" -e HOME=/tmp \
             -v "$RUNNER_TEMP/recorder:/recorder:ro" \
-            -v "$RUNNER_TEMP/source-proposed:/work:ro" -w /work \
+            -v "$RUNNER_TEMP/source-base:/work:ro" -w /work \
+            -v "$RUNNER_TEMP/graph-base:/base:ro" -e GRAPH_PATH=/base/graph.json \
             "$image" node --test /recorder/resource-graph.test.cjs
           compare() {
             docker run --rm --network none --read-only --cap-drop ALL \
