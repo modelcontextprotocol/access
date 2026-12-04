@@ -13,12 +13,11 @@ concurrency:
 
 permissions:
   actions: read
-  contents: read
   pull-requests: write
 
 jobs:
   comment:
-    if: github.event.workflow_run.event == 'pull_request' && (github.event.workflow_run.path == '.github/workflows/pr-preview.yml' || startsWith(github.event.workflow_run.path, '.github/workflows/pr-preview.yml@'))
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -33,17 +32,15 @@ jobs:
             });
             if (run.workflow_id !== workflow.id) throw new Error('Unexpected workflow');
             if (run.conclusion !== 'success') return;
-            const { data: latest } = await github.rest.actions.getWorkflowRun({
-              ...context.repo, run_id: run.id,
-            });
-            if (latest.run_attempt !== run.run_attempt) return;
             const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
               ...context.repo, run_id: run.id, per_page: 100,
             });
-            const matches = artifacts.filter(a =>
-              a.name === 'preview-summary-' + run.run_attempt &&
-              !a.expired && a.size_in_bytes > 0 && a.size_in_bytes <= 16384);
-            if (matches.length === 1) core.setOutput('id', String(matches[0].id));
+            const matches = artifacts.filter(a => a.name === 'preview-summary-' + run.run_attempt);
+            const artifact = matches[0];
+            if (matches.length === 1 && !artifact.expired &&
+                artifact.size_in_bytes > 0 && artifact.size_in_bytes <= 16384) {
+              core.setOutput('id', String(artifact.id));
+            }
 
       - name: Download and read only bounded JSON
         if: steps.artifact.outputs.id != ''
@@ -116,17 +113,14 @@ jobs:
                     data[key] >= 0 && data[key] <= 1000000)) {
                   throw new Error('Invalid counts');
                 }
-                const isSha = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value) && value.length === 40;
-                if (!isSha(data.baseSha) || !isSha(data.mergeSha) || typeof data.review !== 'boolean' ||
-                    data.headSha !== pr.head.sha ||
+                if (data.headSha !== pr.head.sha || data.baseSha !== pr.base.sha ||
+                    !pr.merge_commit_sha || data.mergeSha !== pr.merge_commit_sha ||
+                    typeof data.review !== 'boolean' ||
                     data.baseCount - data.removed + data.added !== data.proposedCount ||
                     data.removed + data.changed > data.baseCount ||
                     data.added + data.changed > data.proposedCount) {
                   throw new Error('Stale or inconsistent report');
                 }
-                const { data: merge } = await github.rest.repos.getCommit({ ...repo, ref: data.mergeSha });
-                if (merge.parents.length !== 2 || merge.parents[0].sha !== data.baseSha ||
-                    merge.parents[1].sha !== data.headSha) throw new Error('Invalid merge parents');
                 counts = data;
               } catch {
                 core.warning('Preview report missing, stale or invalid');
@@ -139,14 +133,8 @@ jobs:
               '## Mock PR preview',
               '',
               'Head: `' + pr.head.sha + '`',
-              'Current base at publication: `' + pr.base.sha + '`',
-              ...(counts ? [
-                'Evaluated base: `' + counts.baseSha + '`',
-                'Evaluated merge: `' + counts.mergeSha + '`',
-                ...(counts.baseSha !== pr.base.sha || counts.mergeSha !== pr.merge_commit_sha
-                  ? ['**Stale comparison: current merge candidate differs.**'] : []),
-                ...(counts.review ? ['**Program/configuration/dependency or preview tooling changes require separate review.**'] : []),
-              ] : []),
+              'Base: `' + pr.base.sha + '`',
+              ...(counts?.review ? ['**Program/configuration/dependency or preview tooling changes require separate review.**'] : []),
               '',
               ...(counts ? [
                 '| Base graph entries | Proposed graph entries | Added | Removed | Changed |',
@@ -163,8 +151,8 @@ jobs:
             const comments = await github.paginate(github.rest.issues.listComments, {
               ...repo, issue_number: pr.number, per_page: 100,
             });
-            const previous = comments.filter(c => c.user.login === 'github-actions[bot]' &&
-              c.body?.startsWith(marker)).sort((a, b) => b.id - a.id)[0];
+            const previous = comments.find(c => c.user.login === 'github-actions[bot]' &&
+              c.body?.startsWith(marker));
             const newer = previous?.body.match(/<!-- preview-run:(\d+):(\d+) -->/);
             if (newer && (Number(newer[1]) > run.id ||
                 (Number(newer[1]) === run.id && Number(newer[2]) > run.run_attempt))) return;
