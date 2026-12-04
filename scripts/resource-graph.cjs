@@ -47,7 +47,10 @@ const fixture = {
 };
 
 function mockId(type, name) {
-  return createHash('sha256').update(type + ':' + name).digest('hex').slice(0, 24);
+  return createHash('sha256')
+    .update(type + ':' + name)
+    .digest('hex')
+    .slice(0, 24);
 }
 
 function mockOutputs(args) {
