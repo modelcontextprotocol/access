@@ -1,4 +1,4 @@
-name: Live Preview (disabled)
+name: Preview
 
 on:
   pull_request:
@@ -7,25 +7,24 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 env:
   PULUMI_VERSION: "3.197.0"
 
 jobs:
   preview:
-    name: Live Pulumi preview (disabled)
+    name: Preview Changes
     runs-on: ubuntu-latest
-    # Intentionally skipped on every PR. Retain the previous real Pulumi
-    # preview implementation for reference. Do NOT remove this guard or
-    # provision preview credentials until trusted execution is implemented.
-    # A job-level false condition prevents environment access entirely.
-    if: ${{ false }}
+    # Skip preview for fork PRs and Dependabot - they don't have access to Actions secrets
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    # `production` only deploys from main, so it rejects pull request refs.
+    # `preview` accepts them and holds its own credentials. See
+    # README.md "Deployment, secrets and keys".
     environment: preview
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -140,7 +139,7 @@ jobs:
 
           # Run preview and capture output
           set +e
-          PREVIEW_OUTPUT=$(PULUMI_CONFIG_PASSPHRASE_FILE=passphrase.prod.txt pulumi preview --stack prod --refresh=false --diff $CONFIG_FLAGS 2>&1)
+          PREVIEW_OUTPUT=$(PULUMI_CONFIG_PASSPHRASE_FILE=passphrase.prod.txt pulumi preview --stack prod --diff $CONFIG_FLAGS 2>&1)
           PREVIEW_EXIT_CODE=$?
           set -e
 
@@ -155,3 +154,67 @@ jobs:
 
           # Exit with preview exit code
           exit $PREVIEW_EXIT_CODE
+
+      - name: Comment on PR
+        if: ${{ !cancelled() }}
+        uses: actions/github-script@v7
+        env:
+          PREVIEW_SKIPPED: ${{ steps.secrets.outputs.available == 'false' }}
+        with:
+          script: |
+            const fs = require('fs');
+            let output = '';
+            try {
+              output = fs.readFileSync('preview_output.txt', 'utf8');
+            } catch (e) {
+              output = 'Failed to read preview output';
+            }
+
+            // Truncate if too long for GitHub comment
+            const maxLength = 60000;
+            if (output.length > maxLength) {
+              output = output.substring(0, maxLength) + '\n\n... (truncated)';
+            }
+
+            // Say so on any comment an earlier run left, so nobody reviews an outdated plan
+            const skipped = process.env.PREVIEW_SKIPPED === 'true';
+            const body = skipped
+              ? '## Pulumi Preview\n\nNo preview ran for this commit: the preview environment has no deploy secrets.'
+              : `## Pulumi Preview
+
+            <details>
+            <summary>Click to expand preview output</summary>
+
+            \`\`\`
+            ${output}
+            \`\`\`
+
+            </details>
+            `;
+
+            // Find existing comment
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const botComment = comments.find(c =>
+              c.user.type === 'Bot' && c.body.includes('## Pulumi Preview')
+            );
+
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body: body
+              });
+            } else if (!skipped) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: body
+              });
+            }

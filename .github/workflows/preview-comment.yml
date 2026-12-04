@@ -83,7 +83,7 @@ jobs:
             const body = [
               marker,
               '<!-- preview-run:' + run.id + ':' + run.run_attempt + ' -->',
-              '## Pulumi Preview (mocked)',
+              '## Mock PR preview',
               '',
               'Head: `' + pr.head.sha + '`',
               'Base: `' + pr.base.sha + '`',
@@ -98,14 +98,13 @@ jobs:
               '[View the workflow summary and resource changes](' + run.html_url + ').',
               '',
               'Advisory desired-resource comparison; not a live-state preview or authorization check.',
-              'Live Pulumi preview: disabled pending trusted execution.',
             ].join('\n');
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               ...repo, issue_number: pr.number, per_page: 100,
             });
             const previous = comments.find(c => c.user.login === 'github-actions[bot]' &&
-              (c.body.startsWith(marker) || c.body.startsWith('## Pulumi Preview')));
+              c.body.startsWith(marker));
             const newer = previous?.body.match(/<!-- preview-run:(\d+):(\d+) -->/);
             if (newer && (Number(newer[1]) > run.id ||
                 (Number(newer[1]) === run.id && Number(newer[2]) > run.run_attempt))) return;
