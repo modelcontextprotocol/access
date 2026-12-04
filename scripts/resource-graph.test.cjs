@@ -61,10 +61,7 @@ test('detects effective provider, parent, alias, dependencies and secret changes
     '4dabf18193072939515e22adb298388d': '1b47061264138c4ac30d75fd1eb44270',
     value: 'x',
   };
-  assert.equal(
-    compare([before], [{ ...before, inputs: { value: secret } }]).changed.length,
-    1
-  );
+  assert.equal(compare([before], [{ ...before, inputs: { value: secret } }]).changed.length, 1);
 });
 
 test('distinguishes same-named resources by URN', () => {
@@ -90,11 +87,8 @@ test(
     assert.ok(policy.urn, 'Missing URN');
     const stack = graph.find((resource) => resource.type === 'pulumi:pulumi:Stack');
     assert.ok(stack?.outputs, 'Missing registered stack outputs');
-    assert.ok(
-      stack.calls.some(
-        (call) => call.token === 'github:index/getOrganizationRoles:getOrganizationRoles'
-      )
-    );
+    const roleLookup = 'github:index/getOrganizationRoles:getOrganizationRoles';
+    assert.ok(stack.calls.some((call) => call.token === roleLookup));
     assert.ok(
       graph.some((resource) => Object.keys(resource.options.propertydependenciesMap ?? {}).length),
       'No property dependencies recorded'
