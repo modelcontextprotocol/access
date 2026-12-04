@@ -119,9 +119,24 @@ pages:
   path: /docs
 ```
 
-Use the existing repository settings shape and protected defaults (public visibility by default). A repository with `resource.yaml` is managed; one with only access configuration is access-only. Adoption, removal and retirement still require explicit lifecycle handling; adding or removing a file alone must not silently adopt or archive infrastructure.
+Each resource type exposes a small, typed allowlist of the settings supported by our Pulumi implementation, not the entire provider API. Reuse the existing `RepositorySettings` interface and adapter in [src/config/repoAccess.ts](../../../src/config/repoAccess.ts) and [src/github.ts](../../../src/github.ts).
 
-`pages` is a proposed extension, not an existing capability. It can be set at creation or later, subject to policy and source availability. Omission does not silently disable an existing site.
+| YAML | Existing Pulumi mapping |
+| --- | --- |
+| Directory name | `github.Repository.name` and existing logical resource names |
+| `description` | `description` (required) |
+| `visibility` | `visibility` (defaults to public; policy restricts changes) |
+| `homepage` | `homepageUrl` |
+| `topics` | `topics` |
+| `template` | `template.repository` (creation only; organisation fixed) |
+| `access.yaml` | `github.RepositoryCollaborators` (resolve role IDs to team IDs and user IDs to GitHub usernames) |
+| `owners.yaml` | Access authorisation only; not a Pulumi provider argument |
+
+`pages` above is a proposed addition: add explicit Pulumi support, a typed schema and policy before exposing it. It can be set at creation or later, subject to source availability; omission must not silently disable an existing site.
+
+Keep `REPOSITORY_DEFAULTS`, organisation security settings, provider credentials and lifecycle options in protected TypeScript. Do not allow arbitrary provider arguments, generic overrides or raw Pulumi options in YAML. Reject unknown fields. Apply the same allowlist-and-adapter pattern to each other resource type as it is implemented.
+
+A repository with `resource.yaml` is managed; one with only access configuration is access-only. Adoption, removal and retirement still require explicit lifecycle handling; adding or removing a file alone must not silently adopt or archive infrastructure.
 
 `config/resources/github/repositories/experimental-ext-example/access.yaml`
 
@@ -327,7 +342,7 @@ Existing PR: [#291](https://github.com/modelcontextprotocol/access/pull/291), re
 
 ### 3. Declarative resources
 
-- Migrate GitHub repository settings and grants to separate files; support creation and subsequent settings/access management, including Pages configuration. Extend resource schemas to other providers and declared npm/PyPI publishing access; preserve the manual execution/drift workflow for registries. Keep provider defaults and security requirements in TypeScript.
+- Migrate existing GitHub repository settings and grants to separate files, exposing only a typed subset of the existing Pulumi adapter. Add Pages to the protected implementation before exposing its schema. Extend the same pattern to other providers and declared npm/PyPI publishing access; preserve the manual execution/drift workflow for registries. Keep provider defaults and security requirements in TypeScript.
 - Distinguish new managed resources, access-only management and explicit adoption, rename/transfer and archival/deletion. Validate names, references and permission levels.
 - **Done when:** existing settings/grants are preserved, experimental repositories and their initial access/ownership can be defined through validated YAML, Pages can be enabled under policy, package declarations retain existing publishing safeguards, and semantic/mock comparison plus lifecycle review confirm no unintended replacement or archival.
 
