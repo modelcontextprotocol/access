@@ -5,7 +5,7 @@ import type { Role } from './roles';
 
 /**
  * A member of the MCP organization.
- * Members are assigned to roles via memberOf, and the role definitions
+ * Members are assigned in the role files; memberOf is derived, and the role definitions
  * determine which platforms (GitHub, Discord, Google) they get access to.
  */
 export interface Member {

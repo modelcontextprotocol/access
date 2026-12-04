@@ -41,7 +41,7 @@ export interface NpmPackageAccess {
   /**
    * npm usernames expected to have publish rights (the registry
    * "maintainers" list). Every entry must be the `npm` field of a member in
-   * users.ts or listed in UNMAPPED_NPM_USERS (enforced by validate-config).
+   * the user files or listed in UNMAPPED_NPM_USERS (enforced by validate-config).
    */
   maintainers: readonly string[];
   /** Expected trusted publishing configuration, if declared */
@@ -50,17 +50,17 @@ export interface NpmPackageAccess {
 
 /**
  * npm usernames that currently hold access but have not been verifiably
- * mapped to a member in users.ts yet. Keep this list shrinking: when a
+ * mapped to a member in the user files yet. Keep this list shrinking: when a
  * mapping is confirmed, set `npm` on the member and remove the entry here.
  */
 export const UNMAPPED_NPM_USERS: readonly string[] = [
-  // Registry email ashwin@anthropic.com; no matching entry in users.ts.
+  // Registry email ashwin@anthropic.com; no matching entry in the user files.
   'ashwin-ant',
 ];
 
 /**
  * The baseline maintainer set for org packages: the npm accounts of the core
- * publishing group (see users.ts: jspahrsummers, pcarleton, felixweinberger,
+ * publishing group (see the user files: jspahrsummers, pcarleton, felixweinberger,
  * dsp-ant, ochafik, plus the unmapped ashwin-ant).
  */
 export const NPM_BASE_MAINTAINERS: readonly string[] = [
@@ -131,7 +131,7 @@ export function getNpmPackageAccess(packageName: string): NpmPackageAccess {
 
 /**
  * Expected npm org membership: every npm username declared on a member in
- * users.ts, plus the not-yet-mapped accounts. Sorted, de-duplicated.
+ * the user files, plus the not-yet-mapped accounts. Sorted, de-duplicated.
  */
 export function getExpectedNpmOrgMembers(): string[] {
   const usernames = new Set<string>(UNMAPPED_NPM_USERS);
@@ -152,7 +152,7 @@ export interface PyPiProjectAccess {
   /**
    * PyPI accounts with a role on the project. PyPI does not publicly expose
    * whether an account is Owner or Maintainer, so this is a single list.
-   * Every entry must be the `pypi` field of a member in users.ts or listed
+   * Every entry must be the `pypi` field of a member in the user files or listed
    * in UNMAPPED_PYPI_USERS (enforced by validate-config).
    */
   accounts: readonly string[];
@@ -162,7 +162,7 @@ export interface PyPiProjectAccess {
   notes?: string;
 }
 
-/** PyPI usernames with access that are not yet mapped to a member in users.ts. */
+/** PyPI usernames with access that are not yet mapped to a member in the user files. */
 export const UNMAPPED_PYPI_USERS: readonly string[] = [];
 
 export const PYPI_PROJECTS: readonly PyPiProjectAccess[] = [

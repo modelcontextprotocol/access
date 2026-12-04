@@ -109,7 +109,7 @@ console.log('Validating repository entries in repoAccess.ts...');
 }
 
 // Validate role references in MEMBERS (memberOf)
-console.log('Validating role references in users.ts...');
+console.log('Validating role membership references...');
 for (const member of MEMBERS) {
   for (const roleId of member.memberOf) {
     if (!allRoleIds.has(roleId)) {
@@ -121,8 +121,8 @@ for (const member of MEMBERS) {
   }
 }
 
-// Validate member ordering in users.ts
-console.log('Validating member ordering in users.ts...');
+// Validate derived member ordering
+console.log('Validating derived member ordering...');
 {
   // Split members into github members and email-only members
   const githubMembers: (typeof MEMBERS)[number][] = [];
@@ -212,7 +212,7 @@ console.log('Validating Google Workspace user provisioning fields...');
       console.error(
         `ERROR: Member "${memberId}" has googleEmailPrefix but none of their roles ` +
           `(or parent roles) has provisionUser, so no GWS account would be created. ` +
-          `Add provisionUser: true to an appropriate role in src/config/roles.ts or ` +
+          `Add provisionUser: true to an appropriate role in src/config/roles/ or ` +
           `remove the provisioning fields.`
       );
       hasErrors = true;
@@ -252,7 +252,7 @@ for (const member of MEMBERS) {
     console.error(
       `ERROR: Google group "${role.google.group}" has external member "${memberEmail}" ` +
         `but its role does not permit external members. If this member is intentional, ` +
-        `add allowExternalMembers: true to the '${role.id}' role's google config in src/config/roles.ts`
+        `add allowExternalMembers: true to the '${role.id}' role's google config in src/config/roles/`
     );
     hasErrors = true;
   }
@@ -322,7 +322,7 @@ console.log('Validating package registry references in packageAccess.ts...');
       if (!knownNpm.has(username)) {
         console.error(
           `ERROR: Package "${pkg.package}" references npm user "${username}" which is not ` +
-            `declared on any member in users.ts (npm field) or in UNMAPPED_NPM_USERS`
+            `declared on any member in user files (npm field) or in UNMAPPED_NPM_USERS`
         );
         hasErrors = true;
       }
@@ -355,7 +355,7 @@ console.log('Validating package registry references in packageAccess.ts...');
       if (!knownPypi.has(username)) {
         console.error(
           `ERROR: PyPI project "${project.project}" references PyPI user "${username}" which is not ` +
-            `declared on any member in users.ts (pypi field) or in UNMAPPED_PYPI_USERS`
+            `declared on any member in user files (pypi field) or in UNMAPPED_PYPI_USERS`
         );
         hasErrors = true;
       }
