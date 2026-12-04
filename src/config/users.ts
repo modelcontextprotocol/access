@@ -556,6 +556,7 @@ export const MEMBERS: readonly Member[] = [
   {
     github: 'jeffhandley',
     githubUserId: 1031940,
+    discord: '108017316628803584',
     firstName: 'Jeff',
     lastName: 'Handley',
     memberOf: [ROLE_IDS.CSHARP_SDK, ROLE_IDS.CSHARP_SDK_ADMIN],
