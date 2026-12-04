@@ -281,7 +281,9 @@ Secrets belong to a GitHub environment (**Settings > Environments**). Don't stor
 The pull request [Preview workflow](.github/workflows/preview.yml) no longer attaches either
 environment. It runs the actual Pulumi program using SDK mocks and synthetic configuration,
 with network disabled during graph recording. It compares the desired resources from the base
-commit and proposed merge commit and publishes the difference in the job summary. It does not
+commit and proposed merge commit and publishes the difference in the job summary. A separate
+[comment workflow](.github/workflows/preview-comment.yml) from the default branch posts bounded
+summary counts to the PR without executing proposed code. It does not
 read the production state or call live providers. It works for fork PRs too.
 
 The graph is advisory: it captures resource registrations, inputs and selected lifecycle options,

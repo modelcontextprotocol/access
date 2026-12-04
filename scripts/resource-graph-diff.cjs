@@ -48,6 +48,18 @@ if (require.main === module) {
   const base = JSON.parse(readFileSync(basePath, 'utf8'));
   const proposed = JSON.parse(readFileSync(proposedPath, 'utf8'));
   const diff = compare(base, proposed);
+  if (flag === '--json') {
+    console.log(
+      JSON.stringify({
+        baseCount: base.length,
+        proposedCount: proposed.length,
+        added: diff.added.length,
+        removed: diff.removed.length,
+        changed: diff.changed.length,
+      })
+    );
+    process.exit(0);
+  }
   console.log('## Desired Pulumi resource graph (mocked)');
   console.log('');
   console.log('Not a live-state Pulumi preview. Provider behavior and drift are not evaluated.');

@@ -2,7 +2,12 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { compare } = require('./resource-graph-diff.cjs');
 
-const item = (name, inputs = {}, options = {}) => ({ type: 'test:resource', name, inputs, options });
+const item = (name, inputs = {}, options = {}) => ({
+  type: 'test:resource',
+  name,
+  inputs,
+  options,
+});
 
 test('detects additions, removals, input changes and lifecycle changes', () => {
   const before = [item('remove'), item('change', { permission: 'pull' }), item('lifecycle')];

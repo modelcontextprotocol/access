@@ -1,0 +1,126 @@
+name: Preview comment
+
+# The publisher comes from the default branch, never the PR. Its only write
+# permission is posting PR comments. It never checks out or executes PR code.
+on:
+  workflow_run:
+    workflows: [Preview]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/preview.yml'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download advisory counts
+        if: github.event.workflow_run.conclusion == 'success'
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: preview-summary
+          path: ${{ runner.temp }}/preview-report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Publish or invalidate preview comment
+        uses: actions/github-script@v7
+        env:
+          SUMMARY_PATH: ${{ runner.temp }}/preview-report/summary.json
+          DOWNLOAD_OUTCOME: ${{ steps.download.outcome }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const run = context.payload.workflow_run;
+            const repo = context.repo;
+            if (!run.head_repository || !run.head_branch) return;
+
+            // workflow_run.pull_requests may be empty for forks. Resolve the PR
+            // through GitHub, not through untrusted artifact metadata.
+            const candidates = await github.paginate(github.rest.pulls.list, {
+              ...repo, state: 'open', base: 'main',
+              head: run.head_repository.owner.login + ':' + run.head_branch,
+              per_page: 100,
+            });
+            const matching = candidates.filter(pr =>
+              pr.head.repo?.id === run.head_repository.id &&
+              pr.head.sha === run.head_sha
+            );
+            if (matching.length !== 1) return;
+            const pr = matching[0];
+
+            let counts;
+            if (run.conclusion === 'success' && process.env.DOWNLOAD_OUTCOME === 'success') {
+              try {
+                // Artifact data is untrusted. Only bounded integers and exact
+                // commit hashes may enter the generated Markdown; no raw text.
+                const stat = fs.lstatSync(process.env.SUMMARY_PATH);
+                if (!stat.isFile() || stat.size > 4096) throw new Error('Invalid report size');
+                const data = JSON.parse(fs.readFileSync(process.env.SUMMARY_PATH, 'utf8'));
+                const keys = ['baseCount', 'proposedCount', 'added', 'removed', 'changed'];
+                if (!keys.every(key => Number.isSafeInteger(data[key]) &&
+                    data[key] >= 0 && data[key] <= 1000000)) {
+                  throw new Error('Invalid counts');
+                }
+                if (data.headSha !== pr.head.sha || data.baseSha !== pr.base.sha ||
+                    data.baseCount - data.removed + data.added !== data.proposedCount ||
+                    data.removed + data.changed > data.baseCount ||
+                    data.added + data.changed > data.proposedCount) {
+                  throw new Error('Stale or inconsistent report');
+                }
+                counts = data;
+              } catch {
+                core.warning('Preview report missing, stale or invalid');
+              }
+            }
+            const marker = '<!-- mcp-access-mock-preview -->';
+            const body = [
+              marker,
+              '<!-- preview-run:' + run.id + ':' + run.run_attempt + ' -->',
+              '## Pulumi Preview (mocked)',
+              '',
+              'Head: `' + pr.head.sha + '`',
+              'Base: `' + pr.base.sha + '`',
+              '',
+              ...(counts ? [
+                '| Base resources | Proposed resources | Added | Removed | Changed |',
+                '| ---: | ---: | ---: | ---: | ---: |',
+                '| ' + [counts.baseCount, counts.proposedCount, counts.added,
+                  counts.removed, counts.changed].join(' | ') + ' |',
+              ] : ['No current successful graph comparison is available.']),
+              '',
+              '[View the workflow summary and resource changes](' + run.html_url + ').',
+              '',
+              'Advisory desired-resource comparison; not a live-state preview or authorization check.',
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...repo, issue_number: pr.number, per_page: 100,
+            });
+            const previous = comments.find(c => c.user.login === 'github-actions[bot]' &&
+              (c.body.startsWith(marker) || c.body.startsWith('## Pulumi Preview')));
+            const newer = previous?.body.match(/<!-- preview-run:(\d+):(\d+) -->/);
+            if (newer && (Number(newer[1]) > run.id ||
+                (Number(newer[1]) === run.id && Number(newer[2]) > run.run_attempt))) return;
+            // Recheck the head and base just before writing so an old result
+            // does not replace a result for the current candidate.
+            const { data: current } = await github.rest.pulls.get({
+              ...repo, pull_number: pr.number,
+            });
+            if (current.state !== 'open' || current.head.sha !== pr.head.sha ||
+                current.base.sha !== pr.base.sha) return;
+            if (previous) {
+              await github.rest.issues.updateComment({
+                ...repo, comment_id: previous.id, body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                ...repo, issue_number: pr.number, body,
+              });
+            }

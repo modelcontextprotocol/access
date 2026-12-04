@@ -78,3 +78,24 @@ jobs:
           node proposed/scripts/resource-graph-diff.cjs \
             "$RUNNER_TEMP/graph-base/graph.json" \
             "$RUNNER_TEMP/graph-proposed/graph.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Export bounded summary for PR comment
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/preview-report"
+          node proposed/scripts/resource-graph-diff.cjs \
+            "$RUNNER_TEMP/graph-base/graph.json" \
+            "$RUNNER_TEMP/graph-proposed/graph.json" --json > "$RUNNER_TEMP/preview-counts.json"
+          jq --arg base "$BASE_SHA" --arg head "$HEAD_SHA" \
+            '. + {baseSha: $base, headSha: $head}' "$RUNNER_TEMP/preview-counts.json" \
+            > "$RUNNER_TEMP/preview-report/summary.json"
+
+      - name: Upload preview summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-summary
+          path: ${{ runner.temp }}/preview-report/summary.json
+          if-no-files-found: error
+          retention-days: 3
