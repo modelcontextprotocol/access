@@ -6,7 +6,7 @@ This is a proposal for discussion, not a change to existing access or governance
 
 ## Target architecture
 
-![Target architecture: declarative YAML, protected TypeScript and managed providers.](entity-relationships.svg)
+![Target architecture: declarative YAML, protected TypeScript and managed providers.](target-architecture.svg)
 
 Membership determines access. Ownership identifies eligible approvers, not provider permissions. Policies determine which changes those owners can authorize.
 
