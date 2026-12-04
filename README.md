@@ -273,10 +273,10 @@ A refresh isn't read-only. `make refresh` and `pulumi preview --refresh` can cha
 
 Secrets belong to a GitHub environment (**Settings > Environments**). Don't store them at repository level, where every branch can read them.
 
-| Environment  | Used by                                      | Branches    |
-| ------------ | -------------------------------------------- | ----------- |
-| `production` | [`deploy.yml`](.github/workflows/deploy.yml) | `main` only |
-| `preview`    | Reserved for a future trusted live preview   | See below   |
+| Environment  | Used by                                                             | Branches    |
+| ------------ | ------------------------------------------------------------------- | ----------- |
+| `production` | [`deploy.yml`](.github/workflows/deploy.yml)                        | `main` only |
+| `preview`    | [`preview-live.yml`](.github/workflows/preview-live.yml) (disabled) | See below   |
 
 The pull request [Preview workflow](.github/workflows/preview.yml) no longer attaches either
 environment. It runs the actual Pulumi program using SDK mocks and synthetic configuration,
@@ -297,9 +297,11 @@ dependencies in each checkout, using the same recorder for both. Run
 `node scripts/resource-graph-diff.cjs BASE.json PROPOSED.json --expect-no-changes` for a migration
 that must preserve the desired graph. Do not supply real credentials.
 
-Do not add production secrets to `preview` or repository-level Actions secrets. A future real
-preview must execute trusted code from protected `main` and load only validated proposed data,
-or use a separately reviewed code execution path.
+The former live-state preview is retained in [`preview-live.yml`](.github/workflows/preview-live.yml)
+with an unconditional job-level skip. It cannot acquire environment secrets while skipped.
+Do not enable it or add production secrets to `preview` or repository-level Actions secrets.
+A future real preview must execute trusted code from protected `main` and load only validated
+proposed data, or use a separately reviewed code execution path. It must not refresh live resources.
 
 | Name                               | What it is                                                          |
 | ---------------------------------- | ------------------------------------------------------------------- |

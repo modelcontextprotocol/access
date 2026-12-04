@@ -56,10 +56,11 @@ function mockOutputs(args) {
     case 'github:index/team:Team':
       state.slug = args.inputs.name.toLowerCase();
       break;
-    case 'googleworkspace:index/orgUnit:OrgUnit':
-      state.orgUnitPath =
-        args.inputs.parentOrgUnitPath.replace(/\/$/, '') + '/' + args.inputs.name;
+    case 'googleworkspace:index/orgUnit:OrgUnit': {
+      const parentPath = args.inputs.parentOrgUnitPath.replace(/\/$/, '');
+      state.orgUnitPath = parentPath + '/' + args.inputs.name;
       break;
+    }
     case 'random:index/randomPassword:RandomPassword':
       state.result = 'mock-password-not-a-secret';
       break;
@@ -94,7 +95,9 @@ async function main() {
           throw new Error('Unknown resource type: ' + args.type);
         }
         const key = args.type + '::' + args.name;
-        if (resources.has(key)) throw new Error('Duplicate resource: ' + key);
+        if (resources.has(key)) {
+          throw new Error('Duplicate resource: ' + key);
+        }
         resources.set(key, {
           type: args.type,
           name: args.name,
@@ -188,11 +191,11 @@ async function main() {
     }
   }
 
-  const graph = [...resources.entries()]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([key, resource]) => {
-      return canonicalResource({ ...resource, options: options.get(key) ?? {} });
-    });
+  const sorted = [...resources.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const graph = sorted.map(([key, resource]) => {
+    const opts = options.get(key) ?? {};
+    return canonicalResource({ ...resource, options: opts });
+  });
   writeFileSync(output, JSON.stringify(graph, null, 2) + '\n');
   console.log('Recorded ' + graph.length + ' desired resources (mocked; no live state).');
 }

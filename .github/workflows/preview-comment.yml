@@ -98,6 +98,7 @@ jobs:
               '[View the workflow summary and resource changes](' + run.html_url + ').',
               '',
               'Advisory desired-resource comparison; not a live-state preview or authorization check.',
+              'Live Pulumi preview: disabled pending trusted execution.',
             ].join('\n');
 
             const comments = await github.paginate(github.rest.issues.listComments, {
