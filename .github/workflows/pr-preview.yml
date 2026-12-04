@@ -1,0 +1,106 @@
+name: PR Preview
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: PR Preview Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # No environment, provider credentials, production state or write token.
+    steps:
+      - name: Checkout proposed merge
+        uses: actions/checkout@v4
+        with:
+          path: proposed
+          persist-credentials: false
+
+      - name: Checkout base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Pulumi
+        uses: pulumi/actions@v6
+        with:
+          pulumi-version: '3.197.0'
+
+      - name: Install base dependencies
+        working-directory: base
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pulumi install
+
+      - name: Install proposed dependencies
+        working-directory: proposed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pulumi install
+
+      - name: Install npm dependencies
+        run: |
+          npm ci --prefix base
+          npm ci --prefix proposed
+
+      - name: Check recorder formatting
+        working-directory: proposed
+        run: |
+          diff -u scripts/resource-graph.cjs <(node_modules/.bin/prettier scripts/resource-graph.cjs)
+
+      - name: Test graph comparison
+        run: node --test proposed/scripts/resource-graph.test.cjs
+
+      - name: Record desired resources offline
+        run: |
+          docker pull node:22
+          for revision in base proposed; do
+            mkdir -p "$RUNNER_TEMP/graph-$revision"
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges --tmpfs /tmp \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$PWD/$revision:/work:ro" \
+              -v "$PWD/proposed/scripts/resource-graph.cjs:/recorder/resource-graph.cjs:ro" \
+              -v "$PWD/proposed/scripts/resource-graph-diff.cjs:/recorder/resource-graph-diff.cjs:ro" \
+              -v "$RUNNER_TEMP/graph-$revision:/output" \
+              -w /work node:22 node /recorder/resource-graph.cjs /output/graph.json
+          done
+
+      - name: Compare desired resources
+        run: |
+          node proposed/scripts/resource-graph-diff.cjs \
+            "$RUNNER_TEMP/graph-base/graph.json" \
+            "$RUNNER_TEMP/graph-proposed/graph.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Export bounded summary for PR comment
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/preview-report"
+          node proposed/scripts/resource-graph-diff.cjs \
+            "$RUNNER_TEMP/graph-base/graph.json" \
+            "$RUNNER_TEMP/graph-proposed/graph.json" --json > "$RUNNER_TEMP/preview-counts.json"
+          jq --arg base "$BASE_SHA" --arg head "$HEAD_SHA" \
+            '. + {baseSha: $base, headSha: $head}' "$RUNNER_TEMP/preview-counts.json" \
+            > "$RUNNER_TEMP/preview-report/summary.json"
+
+      - name: Upload preview summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-summary
+          path: ${{ runner.temp }}/preview-report/summary.json
+          if-no-files-found: error
+          retention-days: 3

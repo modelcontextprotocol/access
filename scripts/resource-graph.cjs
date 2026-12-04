@@ -151,18 +151,14 @@ async function main() {
       }
       // Explicit dependencies are part of the desired resource graph.
       if (opts.dependsOn !== undefined) {
-        dependencies.push(
-          pulumi
-            .output(opts.dependsOn)
-            .apply((items) => {
-              const list = Array.isArray(items) ? items : [items];
-              return pulumi.all(list.map((item) => item.urn));
-            })
-            .apply((urns) => {
-              recorded.dependsOn = [...urns].sort();
-            })
-            .promise()
-        );
+        const urns = pulumi.output(opts.dependsOn).apply((items) => {
+          const list = Array.isArray(items) ? items : [items];
+          return pulumi.all(list.map((item) => item.urn));
+        });
+        const recordedDependencies = urns.apply((values) => {
+          recorded.dependsOn = [...values].sort();
+        });
+        dependencies.push(recordedDependencies.promise());
       }
       options.set(key, recorded);
       return undefined;

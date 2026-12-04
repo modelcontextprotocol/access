@@ -273,12 +273,12 @@ A refresh isn't read-only. `make refresh` and `pulumi preview --refresh` can cha
 
 Secrets belong to a GitHub environment (**Settings > Environments**). Don't store them at repository level, where every branch can read them.
 
-| Environment  | Used by                                                             | Branches    |
-| ------------ | ------------------------------------------------------------------- | ----------- |
-| `production` | [`deploy.yml`](.github/workflows/deploy.yml)                        | `main` only |
-| `preview`    | [`preview-live.yml`](.github/workflows/preview-live.yml) (disabled) | See below   |
+| Environment  | Used by                                                   | Branches    |
+| ------------ | --------------------------------------------------------- | ----------- |
+| `production` | [`deploy.yml`](.github/workflows/deploy.yml)              | `main` only |
+| `preview`    | [`preview.yml`](.github/workflows/preview.yml) (disabled) | See below   |
 
-The pull request [Preview workflow](.github/workflows/preview.yml) no longer attaches either
+The pull request [PR Preview workflow](.github/workflows/pr-preview.yml) no longer attaches either
 environment. It runs the actual Pulumi program using SDK mocks and synthetic configuration,
 with network disabled during graph recording. It compares the desired resources from the base
 commit and proposed merge commit and publishes the difference in the job summary. A separate
@@ -297,7 +297,7 @@ dependencies in each checkout, using the same recorder for both. Run
 `node scripts/resource-graph-diff.cjs BASE.json PROPOSED.json --expect-no-changes` for a migration
 that must preserve the desired graph. Do not supply real credentials.
 
-The former live-state preview is retained in [`preview-live.yml`](.github/workflows/preview-live.yml)
+The former live-state preview is retained in [`preview.yml`](.github/workflows/preview.yml)
 with an unconditional job-level skip. It cannot acquire environment secrets while skipped.
 Do not enable it or add production secrets to `preview` or repository-level Actions secrets.
 A future real preview must execute trusted code from protected `main` and load only validated
