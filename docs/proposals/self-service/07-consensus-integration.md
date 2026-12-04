@@ -19,18 +19,7 @@ Illustrative only: the actual mechanism, duration, electorate, confidentiality a
 
 Reuse [MCP Voting](https://voting.modelcontextprotocol.io/) for decisions that explicitly require formal consensus. Ordinary membership and resource management use GitHub approvals and must not depend on Voting.
 
-```mermaid
-sequenceDiagram
-    participant A as Access
-    participant V as Voting
-    participant G as GitHub
-    A->>V: Create or find poll (change digest)
-    A->>G: Post link; check pending
-    Note over V: Voting period
-    V-->>A: Outcome notification
-    A->>V: Retrieve and verify decision
-    A->>G: Update authorization check
-```
+![Self-service authorisation workflow: MCP Voting is required only when policy explicitly calls for consensus](authorization-workflow.svg)
 
 Create polls idempotently, scoped to repository, PR, immutable change digest and policy. Use authenticated notifications and periodic reconciliation; do not occupy a CI runner waiting for votes.
 

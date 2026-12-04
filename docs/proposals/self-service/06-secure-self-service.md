@@ -18,16 +18,7 @@ A PR that also appoints its author as owner or grants repository admin access ca
 
 Enforce policies with a trusted required GitHub check before permitting delegated changes.
 
-```mermaid
-flowchart TD
-    A[PR data] --> B[Trusted validation and access diff]
-    C[Protected base: owners and policies] --> B
-    B --> D[Required approvals]
-    E[Verified GitHub reviews] --> F[Verify all requirements]
-    D --> F
-    F --> G[Revalidate final merge candidate]
-    G --> H[Protected main and Pulumi]
-```
+![Self-service authorisation workflow](authorization-workflow.svg)
 
 Start with verified identity onboarding, membership changes, compliant experimental repositories, role grants and permitted resource settings.
 

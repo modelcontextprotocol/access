@@ -4,9 +4,9 @@ Routine access changes should not require a central administrator. Let maintaine
 
 This is a proposal for discussion, not a change to existing access or governance.
 
-## Entity relationships
+## Target architecture
 
-![Entity relationships: membership and resource access are separate from ownership and policy-based authorization.](entity-relationships.svg)
+![Target architecture: declarative YAML, protected TypeScript and managed providers.](entity-relationships.svg)
 
 Membership determines access. Ownership identifies eligible approvers, not provider permissions. Policies determine which changes those owners can authorize.
 
@@ -32,18 +32,7 @@ A protected TypeScript policy could require one eligible owner approval. The PR 
 
 ## How it works
 
-```mermaid
-flowchart TD
-    A[Configuration PR] --> B[Validate and calculate access changes]
-    B --> C[Ownership and TypeScript policies]
-    C --> D[GitHub approvals]
-    C -. Only when consensus is required .-> E[MCP Voting]
-    D --> F[Trusted authorization check]
-    E --> F
-    F --> G[Protected main]
-    G --> H[Pulumi]
-    H --> I[GitHub / Discord / Google / Cloudflare]
-```
+![Self-service authorisation workflow](authorization-workflow.svg)
 
 Git is the source of truth. YAML describes desired state; TypeScript defines schemas, policies, defaults and enforcement. Resources grant permissions to roles, and roles contain users or other roles. Ownership is separate from membership and provider permissions.
 
@@ -114,17 +103,6 @@ Illustrative target, not an exhaustive inventory of existing files.
 An owner is eligible to approve changes; ownership does not itself grant membership or provider admin permissions. Policies define permitted operations and thresholds (one owner, multiple Core/Lead Maintainers, or automatic authorization for explicitly allowed low-risk changes). These thresholds are proposals for review, not new governance rules.
 
 ## Roadmap
-
-```mermaid
-flowchart TD
-    A[1. Credential-free previews] --> B[2. Users and roles]
-    B --> C[3. Resources]
-    C --> D[4. Effective access]
-    D --> E[5. Ownership and policies]
-    E --> F[6. Secure self-service]
-    F --> G[Self-service ready]
-    F -. Optional .-> H[7. Automated consensus]
-```
 
 - [ ] [1. Credential-free previews](01-credential-free-previews.md) — [#292](https://github.com/modelcontextprotocol/access/pull/292)
 - [ ] [2. Declarative users and roles](02-declarative-users-and-roles.md) — [#291](https://github.com/modelcontextprotocol/access/pull/291)

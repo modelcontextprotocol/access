@@ -50,6 +50,10 @@ Example thresholds for discussion:
 
 Evaluate effective access and administrative authority, not just changed paths. Enforce mandatory defaults before any delegated or central approval; unknown operations fail closed. Ordinary membership never needs MCP Voting.
 
+## How they work together
+
+![Ownership and policies feed the trusted authorisation engine](ownership-and-policies.svg)
+
 ## Done when
 
 - [ ] Ownership is separate from membership and provider permissions.
