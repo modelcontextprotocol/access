@@ -3,7 +3,7 @@
 const { createHash } = require('node:crypto');
 const { createRequire } = require('node:module');
 const { resolve } = require('node:path');
-const { writeFileSync } = require('node:fs');
+const { readFileSync, writeFileSync } = require('node:fs');
 
 const targetRequire = createRequire(resolve(process.cwd(), 'package.json'));
 const pulumi = targetRequire('@pulumi/pulumi');
@@ -31,20 +31,36 @@ const resourceTypes = new Set([
   'pulumi:providers:random',
 ]);
 
-const fixture = {
+// Use each revision's production configuration, without decrypting any secrets.
+const fakeSecrets = {
   'mcp-access:githubBillingEmail': 'billing@example.invalid',
-  'github:owner': 'modelcontextprotocol',
-  'googleworkspace:customerId': 'mock-customer',
   'googleworkspace:credentials': '{}',
   'discord:botToken': 'mock-discord-token',
-  'discord:guildId': '100000000000000000',
-  'cloudflare:accountId': 'mock-account',
-  'cloudflare:githubIdentityProviderId': 'mock-idp',
   'cloudflare:roleManagementToken': 'mock-cloudflare-token',
-  'cloudflare:importExistingPolicies': 'false',
-  'cloudflare:googleSamlEntityId': 'https://example.invalid/saml',
-  'cloudflare:googleSamlAcsUrl': 'https://accounts.google.com/samlrp/mock',
 };
+
+function loadConfig() {
+  const yaml = targetRequire('js-yaml');
+  const { config } = yaml.load(readFileSync('Pulumi.prod.yaml', 'utf8'));
+  if (!config || typeof config !== 'object') throw new Error('Missing production stack config');
+  const values = Object.create(null);
+  for (const [key, value] of Object.entries(config)) {
+    if (value && typeof value === 'object' && 'secure' in value) {
+      if (!Object.hasOwn(fakeSecrets, key)) throw new Error('Unsupported encrypted config: ' + key);
+      continue;
+    }
+    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+      throw new Error('Unsupported stack config: ' + key);
+    }
+    if (!Object.hasOwn(fakeSecrets, key)) values[key] = String(value);
+  }
+  return {
+    ...values,
+    ...fakeSecrets,
+    'discord:guildId': '100000000000000000',
+  };
+}
+
 
 function mockId(type, name) {
   return createHash('sha256')
@@ -65,7 +81,7 @@ function mockOutputs(args) {
       break;
     }
     case 'random:index/randomPassword:RandomPassword':
-      state.result = 'mock-password-not-a-secret';
+      state.result = 'mock-password-' + mockId(args.type, args.name);
       break;
     case 'pulumi-nodejs:dynamic:Resource':
       if (args.name.startsWith('discord-role-')) {
@@ -88,8 +104,8 @@ async function main() {
   if (!output) throw new Error('Usage: node resource-graph.cjs OUTPUT.json');
 
   const resources = new Map();
-  const options = new Map();
-  const dependencies = [];
+  const calls = [];
+  const unsupported = [];
   await pulumi.runtime.setMocks(
     {
       newResource(args) {
@@ -97,21 +113,13 @@ async function main() {
         if (!resourceTypes.has(args.type)) {
           throw new Error('Unknown resource type: ' + args.type);
         }
-        const key = args.type + '::' + args.name;
-        if (resources.has(key)) {
-          throw new Error('Duplicate resource: ' + key);
-        }
-        resources.set(key, {
-          type: args.type,
-          name: args.name,
-          inputs: args.inputs,
-        });
         return { id: mockId(args.type, args.name), state: mockOutputs(args) };
       },
       call(args) {
         if (args.token !== 'github:index/getOrganizationRoles:getOrganizationRoles') {
           throw new Error('Unknown provider call: ' + args.token);
         }
+        calls.push({ token: args.token, inputs: args.inputs, provider: args.provider });
         return {
           id: 'mock-org-roles',
           roles: [
@@ -124,54 +132,90 @@ async function main() {
           ].map((name, i) => ({ name, roleId: i + 1 })),
         };
       },
+      registerTransform() {
+        unsupported.push('resource transform');
+      },
+      registerInvokeTransform() {
+        unsupported.push('invoke transform');
+      },
     },
     'mcp-access',
-    'graph',
+    'prod',
     false
   );
-  pulumi.runtime.setAllConfig(fixture, [
-    'mcp-access:githubBillingEmail',
-    'googleworkspace:credentials',
-    'discord:botToken',
-    'cloudflare:roleManagementToken',
-  ]);
+  pulumi.runtime.setAllConfig(loadConfig(), Object.keys(fakeSecrets));
+
+  // Capture resolved monitor requests (including inherited providers and aliases),
+  // rather than observing pre-inheritance options in a legacy transformation.
+  const monitor = targetRequire('@pulumi/pulumi/runtime/settings').getMonitor();
+  const register = monitor.registerResource.bind(monitor);
+  monitor.registerResource = (req, callback) => {
+    const raw = req.toObject();
+    if (raw.transformsList?.length || raw.stateMigrationsList?.length || raw.hooks) {
+      unsupported.push('resource transforms, hooks or state migrations');
+    }
+    register(req, (error, response) => {
+      if (error) return callback(error, response);
+      const urn = response.getUrn();
+      if (resources.has(urn)) return callback(new Error('Duplicate resource: ' + urn));
+      const options = {};
+      for (const key of [
+        'parent', 'custom', 'protect', 'dependenciesList', 'provider',
+        'propertydependenciesMap', 'deletebeforereplace', 'deletebeforereplacedefined',
+        'version', 'ignorechangesList', 'additionalsecretoutputsList', 'aliasurnsList',
+        'importid', 'customtimeouts', 'remote', 'providersMap', 'replaceonchangesList',
+        'plugindownloadurl', 'retainondelete', 'aliasesList', 'deletedwith',
+        'replaceWithList', 'replacementTrigger', 'hidediffsList', 'envvarmappingsMap',
+      ]) {
+        if (raw[key] !== undefined) options[key] = raw[key];
+      }
+      if (options.propertydependenciesMap) {
+        options.propertydependenciesMap = Object.fromEntries(options.propertydependenciesMap);
+      }
+      if (options.providersMap) options.providersMap = Object.fromEntries(options.providersMap);
+      resources.set(urn, {
+        urn,
+        type: req.getType(),
+        name: req.getName(),
+        inputs: req.getObject()?.toJavaScript() ?? {},
+        options,
+      });
+      callback(null, response);
+    });
+  };
+  const read = monitor.readResource.bind(monitor);
+  monitor.readResource = (req, callback) => {
+    read(req, (error, response) => {
+      if (error) return callback(error, response);
+      const urn = response.getUrn();
+      if (resources.has(urn)) return callback(new Error('Duplicate resource: ' + urn));
+      resources.set(urn, {
+        urn,
+        type: req.getType(),
+        name: req.getName(),
+        inputs: req.getProperties()?.toJavaScript() ?? {},
+        options: { readId: req.getId(), provider: req.getProvider(), parent: req.getParent() },
+      });
+      callback(null, response);
+    });
+  };
+  const outputs = monitor.registerResourceOutputs.bind(monitor);
+  monitor.registerResourceOutputs = (req, callback) => {
+    const resource = resources.get(req.getUrn());
+    if (resource) resource.outputs = req.getOutputs()?.toJavaScript() ?? {};
+    outputs(req, callback);
+  };
 
   await pulumi.runtime.runInPulumiStack(async () => {
-    pulumi.runtime.registerStackTransformation(({ type, name, opts }) => {
-      const key = type + '::' + name;
-      const recorded = {};
-      for (const field of [
-        'protect',
-        'retainOnDelete',
-        'deleteBeforeReplace',
-        'ignoreChanges',
-        'replaceOnChanges',
-        'additionalSecretOutputs',
-        'import',
-        'customTimeouts',
-      ]) {
-        if (opts[field] !== undefined) recorded[field] = opts[field];
-      }
-      // Explicit dependencies are part of the desired resource graph.
-      if (opts.dependsOn !== undefined) {
-        const urns = pulumi.output(opts.dependsOn).apply((items) => {
-          const list = Array.isArray(items) ? items : [items];
-          return pulumi.all(list.map((item) => item.urn));
-        });
-        const recordedDependencies = urns.apply((values) => {
-          recorded.dependsOn = [...values].sort();
-        });
-        dependencies.push(recordedDependencies.promise());
-      }
-      options.set(key, recorded);
-      return undefined;
-    });
     targetRequire('ts-node/register');
-    targetRequire('./src/index.ts');
-    return {};
+    return targetRequire('./src/index.ts');
   });
-  await Promise.all(dependencies);
   await pulumi.runtime.disconnect();
+
+  if (unsupported.length) throw new Error('Unsupported graph behavior: ' + unsupported.join(', '));
+  const stack = [...resources.values()].find((r) => r.type === 'pulumi:pulumi:Stack');
+  if (!stack) throw new Error('Missing stack registration');
+  stack.calls = calls.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
 
   // Fail rather than silently reporting an empty or partially disabled stack.
   for (const type of [
@@ -191,10 +235,7 @@ async function main() {
   }
 
   const sorted = [...resources.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const graph = sorted.map(([key, resource]) => {
-    const opts = options.get(key) ?? {};
-    return canonicalResource({ ...resource, options: opts });
-  });
+  const graph = sorted.map(([, resource]) => canonicalResource(resource));
   writeFileSync(output, JSON.stringify(graph, null, 2) + '\n');
   console.log('Recorded ' + graph.length + ' desired resources (mocked; no live state).');
 }
