@@ -36,6 +36,7 @@ access/
 │   │   │   ├── role.yaml
 │   │   │   ├── members.yaml
 │   │   │   └── owners.yaml
+│   │   ├── working-groups/           # Declares GitHub child teams
 │   │   ├── infrastructure-wg-leads/
 │   │   └── …
 │   └── resources/
@@ -81,7 +82,7 @@ lastName: User
 
 ### Roles and membership
 
-Keep the existing role definition, including GitHub team hierarchy.
+Keep provider-specific role definitions. Declare GitHub child teams only in the parent role.
 
 `config/roles/infrastructure-wg/role.yaml`
 
@@ -89,7 +90,6 @@ Keep the existing role definition, including GitHub team hierarchy.
 description: Infrastructure Working Group
 github:
   team: infrastructure-wg
-  parent: working-groups
 discord:
   role: infrastructure working group (synced)
 ```
@@ -100,7 +100,24 @@ discord:
 - example-user
 ```
 
-Membership is just a list of user IDs. GitHub team nesting uses `github.parent`; where needed, retain the existing `discordImplies` list in `role.yaml` for Discord-specific implied roles. No generic nested-role or platform-filter schema.
+Membership is just a list of user IDs. Define GitHub team nesting in the parent:
+
+`config/roles/working-groups/role.yaml`
+
+```yaml
+description: MCP Working Groups
+github:
+  team: working-groups
+  children:
+    - infrastructure-wg
+    - transport-wg
+    - registry-wg
+provisionUser: true
+```
+
+Illustrative subset of the existing hierarchy. The loader converts `github.children` into the existing internal `github.parent` relationship used by Pulumi and Workspace eligibility. There is no second source of truth. Reject missing references, multiple parents and cycles.
+
+GitHub child teams inherit their parent's repository permissions. Parent-side configuration makes that grant visible to the authority responsible for the parent; it does not change GitHub's permission semantics. Adding, removing or moving a child can affect its entire subtree. Require central approval of hierarchy changes and evaluate their effective access against the trusted base, so child owners cannot attach themselves to a privileged parent. Retain `discordImplies` for existing Discord-specific implications; no generic nested-role or platform-filter schema.
 
 Preserve existing provider semantics, including Workspace provisioning eligibility through GitHub parent teams and direct-only grants. Discord implications must not grant GitHub access.
 
@@ -237,7 +254,7 @@ allOf(
 | Trusted publisher or release workflow changes | Elevated approval; verify repository/workflow binding |
 | Resource retirement, transfer or destructive changes | Explicit central approval; no implicit destruction |
 | Privileged identity or repository admin grant | Two Core Maintainers |
-| Inheritance or ownership changes | Central approval |
+| Team hierarchy or ownership changes | Central approval; evaluate affected descendants and administrative authority |
 | Organisation-wide security changes | Core and Lead approval |
 | Formal governance decisions | Applicable consensus policy |
 
@@ -312,59 +329,77 @@ Verify structured evidence (electorate, mechanism, affirmative count, threshold,
 
 ## 7. Implementation plan
 
-Deliver each stage independently, retaining existing access and approval rules until the authorisation check is ready. Steps 1–6 are sufficient for self-service; step 7 is optional.
+Ship small, independently reviewable PRs. Preserve existing access and approval requirements through the migrations; enable delegation only after the trusted enforcement gate is ready.
 
-| Step | Deliverable | Depends on |
-| --- | --- | --- |
-| 1 | [Credential-free previews](#1-credential-free-previews) · #292 | — |
-| 2 | [Declarative users and roles](#2-declarative-users-and-roles) · #291 | 1 |
-| 3 | [Declarative resources](#3-declarative-resources) | 2 |
-| 4 | [Effective access](#4-effective-access) | 2, 3 |
-| 5 | [Ownership and policies](#5-ownership-and-policies) | 4 |
-| 6 | [Secure self-service](#6-secure-self-service) | 5 |
-| 7 | [Optional consensus integration](#7-optional-consensus-integration) | 5, 6 |
+| Step | Deliverable | Depends on | Status |
+| --- | --- | --- | --- |
+| 1 | [Credential-free previews](#1-credential-free-previews) | — | [#292](https://github.com/modelcontextprotocol/access/pull/292) · open |
+| 2 | [Users and roles in YAML](#2-users-and-roles-in-yaml) | 1 for migration preview | [#291](https://github.com/modelcontextprotocol/access/pull/291) · draft, revise |
+| 3 | [GitHub repositories in YAML](#3-github-repositories-in-yaml) | 2 | Planned |
+| 4 | [Effective access](#4-effective-access) | 2, 3 | Planned |
+| 5 | [Ownership and policies](#5-ownership-and-policies) | 4 | Planned |
+| 6 | [Secure self-service](#6-secure-self-service) | 5 | Planned |
+| 7 | [Additional resource types](#7-additional-resource-types) | 6 for delegated rollout | Planned |
+| 8 | [Optional consensus integration](#8-optional-consensus-integration) | 6 | Optional |
+
+**First usable release: step 6.** Authorised contributors can create compliant experimental repositories, assign initial ownership and access, manage existing repositories and role membership. Pages, package publishing requests and other provider resources follow as individually scoped extensions. Consensus is not a dependency for any routine self-service operation.
 
 ### 1. Credential-free previews
 
-Existing PR: [#292](https://github.com/modelcontextprotocol/access/pull/292).
+Finish [#292](https://github.com/modelcontextprotocol/access/pull/292).
 
-- Run the actual Pulumi program with SDK mocks and synthetic provider configuration for both base and proposed merge revisions, in network-disabled containers.
-- Compare deterministic resource identifiers, inputs, explicit dependencies and supported lifecycle options. Publish bounded advisory results through a separate default-branch workflow that never executes PR code; treat artifacts as untrusted and bind them to the revisions.
-- **Done when:** all managed integrations are represented, addition/removal/modification tests pass, repeated runs are deterministic, fork PR comments are verified after rollout, and existing live preview/deploy remain unchanged.
+- Compare deterministic desired-resource graphs from the actual Pulumi program with SDK mocks for base and proposed merge, using synthetic configuration and network-disabled graph execution without production credentials or state.
+- Publish bounded, revision-bound advisory results through the separate default-branch publisher, without executing PR code there.
+- **Done when:** final CI passes, additions/removals/changes are tested, repeated runs are deterministic, and fork/stale-comment behaviour is verified after merge. Existing live preview and deployment stay unchanged. This is not an authorisation gate.
 
-### 2. Declarative users and roles
+### 2. Users and roles in YAML
 
-Existing PR: [#291](https://github.com/modelcontextprotocol/access/pull/291), revise to YAML.
+Revise [#291](https://github.com/modelcontextprotocol/access/pull/291) to the agreed schema.
 
-- Discover files automatically with TypeScript runtime schemas (Zod) and inferred types; retain compatible `MEMBERS` and `ROLES` interfaces, existing provider-specific role fields and a plain user-ID membership list.
-- Bound parser inputs; reject duplicate keys, aliases, custom tags, unknown fields, unexpected files and unsafe paths/symlinks. Validate unique normalized identities, generated Workspace addresses, references, provider identifiers, GitHub parent and Discord implication cycles; preserve intentionally separate accounts.
-- **Done when:** original and migrated identities, provisioning fields, role definitions, direct membership and inheritance match semantically; mock preview has no unintended changes; invalid inputs have regression tests. Coordinate roster changes such as [#252](https://github.com/modelcontextprotocol/access/pull/252).
+- One user file per stable ID; one role directory with `role.yaml` and a plain user-ID list in `members.yaml`. Discover files automatically; use Zod runtime schemas and inferred types.
+- Migrate GitHub hierarchy to parent-side `github.children`, deriving the existing internal parent relation. Keep Discord implications, Workspace provisioning and all existing provider semantics. Preserve `MEMBERS` and `ROLES` interfaces and intentionally separate accounts.
+- Reject invalid references, duplicate identities and memberships, multiple parents, cycles, unknown fields, duplicate YAML keys, aliases, custom tags, unsafe paths/symlinks and unexpected files; bound parser inputs.
+- **Done when:** all identities, role definitions, direct memberships and effective inheritance match the original; no unintended resource changes in the mock preview; regression tests pass. Coordinate roster changes with #252.
 
-### 3. Declarative resources
+### 3. GitHub repositories in YAML
 
-- Migrate existing GitHub repository settings and grants to separate files, exposing only a typed subset of the existing Pulumi adapter. Add Pages to the protected implementation before exposing its schema. Extend the same pattern to other providers and declared npm/PyPI publishing access; preserve the manual execution/drift workflow for registries. Keep provider defaults and security requirements in TypeScript.
-- Distinguish new managed resources, access-only management and explicit adoption, rename/transfer and archival/deletion. Validate names, references and permission levels.
-- **Done when:** existing settings/grants are preserved, experimental repositories and their initial access/ownership can be defined through validated YAML, Pages can be enabled under policy, package declarations retain existing publishing safeguards, and semantic/mock comparison plus lifecycle review confirm no unintended replacement or archival.
+- Move existing repository settings and grants into `resource.yaml` and `access.yaml`. Reuse the existing typed Pulumi adapter and allowlisted settings, not arbitrary provider arguments.
+- Preserve names, permissions, defaults and lifecycle behaviour. Distinguish managed and access-only repositories, and require explicit adoption, rename, transfer or retirement operations.
+- **Done when:** existing repositories and grants are unchanged, a new compliant experimental repository can be declared and provisioned through the existing centrally approved workflow, and mock/semantic comparisons plus lifecycle review confirm no unintended replacements or archival. No new delegated authority yet.
 
 ### 4. Effective access
 
-- Calculate deterministic base-versus-proposed managed permissions and identity changes, including transitive memberships and overlapping grants.
-- **Done when:** machine-readable and human-readable diffs explain gains/losses and their sources; tests cover provider-specific inheritance, overlapping grants and identity remapping; policy evaluation sees indirect escalation and unmanaged/unknown access.
+- Compute deterministic base-versus-candidate effective managed access, including identity remapping, GitHub descendants, provider-specific inheritance, direct-only grants and overlapping permissions.
+- **Done when:** machine-readable and human-readable diffs explain gains/losses and sources; tests cover inheritance, identity changes and indirect escalation. Unknown or unmanaged access is explicit. This must be available to trusted policy evaluation, separately from the advisory mock preview.
 
 ### 5. Ownership and policies
 
-- Introduce the shared ownership schema and typed approval requirements, including automatic authorisation for explicitly permitted changes. Resolve creation authority and existing ownership from the trusted base; define operation-specific thresholds for creation, subsequent management, publishing and retirement.
-- **Done when:** ownership remains separate from access; eligible approvers and requirements are computed per operation; tests cover owner-bearing roles, inheritance, overlapping requirements and escalation. Existing approval rules remain in force.
+- Add the same `owners.yaml` schema to roles and resources. Resolve existing owners and creation authority against trusted base state; distinguish ownership from provider permissions.
+- Implement protected typed policies for creation, initial grants and ownership, subsequent membership/settings/access changes, hierarchy, privileged operations and retirement. Default deny unknown operations; allow explicitly safe automatic approvals.
+- **Done when:** policies return eligible approvers and thresholds per operation, with tests for owner-bearing roles, proposed owners, hierarchy changes and escalation. Existing approval rules remain in force.
 
 ### 6. Secure self-service
 
-- Enable the trusted required check and repository protections. Start with compliant experimental repository creation, initial ownership and grants, subsequent resource management (including Pages), verified onboarding and membership. Add package access requests with manual execution evidence where required.
-- **Done when:** policy-compliant creation and ongoing management can proceed without unnecessary central approval or Voting; manual-only operations distinguish authorisation from execution; unauthorised changes cannot pass; regression tests cover identity substitution, self-appointment, nested grants, duplicate accounts, stale reviews, concurrent PRs and lifecycle/security bypass. Final candidates are revalidated and production credentials remain protected.
+- Implement the trusted required GitHub check, review evidence validation and final merge-candidate revalidation. Configure required checks, central protection of code/policies and deployment from protected main.
+- Pilot membership and experimental repository creation, including approved initial grants and ownership, then enable permitted ongoing repository management. Keep privileged and destructive changes behind elevated/central approval.
+- **Done when:** the complete request → approval → merge → deployment flow works without routine central intervention or Voting. Test self-approval, self-appointment, hierarchy escalation, duplicate accounts, stale reviews, concurrent PRs and lifecycle bypass. Production credentials never reach untrusted execution.
 
-### 7. Optional consensus integration
+### 7. Additional resource types
 
-- Coordinate authenticated poll creation, notifications, reconciliation and evidence verification with [modelcontextprotocol/voting](https://github.com/modelcontextprotocol/voting).
-- **Done when:** a policy can create a single poll and await a verified decision asynchronously; tests cover replay, changed PRs, missed events, threshold failures and vetoes. Routine self-service remains independent of Voting.
+Add each capability as a separate PR using the same typed schema, policy and effective-access pattern:
+
+| Capability | Deliverable |
+| --- | --- |
+| GitHub Pages | Implement protected Pulumi support first; expose supported source/settings only, with publishing safeguards. |
+| npm / PyPI | Migrate declared publishing access, preserve baseline maintainers, validate trusted publisher bindings and track manual execution and drift verification separately. |
+| Discord / Workspace / Cloudflare | Expose selected existing managed resources and settings, one provider at a time; preserve existing security defaults and direct-only access semantics. |
+
+- **Done when (per capability):** existing state is preserved, supported creation and management operations have tests and policy coverage, and the trusted check authorises only explicitly supported changes. Manual-only operations never report provisioning success on merge alone.
+
+### 8. Optional consensus integration
+
+- Coordinate authenticated poll creation, asynchronous outcome reconciliation and evidence verification with [modelcontextprotocol/voting](https://github.com/modelcontextprotocol/voting).
+- **Done when:** policy can create or reuse a poll tied to an immutable change and verify the outcome; tests cover replay, changed PRs, missed events, thresholds and vetoes. Routine operations continue when Voting is unavailable.
 
 ## Out of scope
 
