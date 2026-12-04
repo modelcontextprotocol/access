@@ -6,18 +6,7 @@ This is a proposal for discussion, not a change to existing access or governance
 
 ## Entity relationships
 
-```mermaid
-flowchart LR
-    U[User] -->|member of| R[Role]
-    N[Nested role] -->|member of| R
-    X[Resource] -->|grants permission to| R
-    U -->|can be an owner| O[Ownership]
-    R -->|can be an owner| O
-    O -->|owns| R
-    O -->|owns| X
-    O -->|identifies eligible approvers| A[Change authorization]
-    P[TypeScript policy] -->|constrains operations and approvals| A
-```
+![Entity relationships: membership and resource access are separate from ownership and policy-based authorization.](entity-relationships.svg)
 
 Membership determines access. Ownership identifies eligible approvers, not provider permissions. Policies determine which changes those owners can authorize.
 
