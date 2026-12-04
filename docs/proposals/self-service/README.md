@@ -1,8 +1,10 @@
 # Self-service access and infrastructure management
 
-Let maintainers and working group leads manage their own memberships and infrastructure through GitHub PRs, without waiting for a central administrator for every routine change.
+Let maintainers, working group leads and other authorised contributors **create and manage the infrastructure they are responsible for** through GitHub PRs, without waiting for a central administrator for every change. This includes membership, new experimental and extension repositories, GitHub Pages, package publishing access, and ongoing resource management.
 
-**YAML describes desired state. Protected TypeScript decides what is allowed. Pulumi applies authorised changes.** Formal voting is optional and only used where governance requires consensus.
+**YAML describes desired state. Protected TypeScript decides what is allowed. Pulumi applies authorised changes where supported; registry changes that require manual execution follow an approved runbook.** Formal voting is optional and only used where governance requires consensus.
+
+The aim is self-service across the resource lifecycle: request → create → delegate ownership → manage → retire, with approvals appropriate to the operation and its risk.
 
 Proposal for discussion; no changes to existing access or governance are made by this document.
 
@@ -38,13 +40,15 @@ access/
 │   │   └── …
 │   └── resources/
 │       ├── github/repositories/
-│       │   └── ext-example/
+│       │   └── experimental-ext-example/
 │       │       ├── resource.yaml
 │       │       ├── access.yaml
 │       │       └── owners.yaml
 │       ├── discord/channels/
 │       ├── google/groups/
-│       └── cloudflare/applications/
+│       ├── cloudflare/applications/
+│       ├── npm/packages/
+│       └── pypi/projects/
 ├── src/                             # Protected TypeScript
 │   ├── schemas/
 │   ├── config/
@@ -57,7 +61,7 @@ access/
 └── …
 ```
 
-Illustrative target structure; start with GitHub resources and extend to other providers incrementally.
+Illustrative target structure; start with GitHub repository creation and management, then add Pages and other provider resources incrementally. Package registry declarations use the same configuration pattern even where execution is manual.
 
 ## 3. Configuration by example
 
@@ -110,26 +114,65 @@ roles:
 
 Preserve existing provider-specific inheritance, including Workspace provisioning eligibility via GitHub relationships. Discord-only inheritance must not grant GitHub access; direct-only grants must remain direct-only.
 
-### Resources and access
+### Resources: create, own and manage
 
-`config/resources/github/repositories/ext-example/resource.yaml`
+A facilitator or maintainer can propose a new experimental repository, its initial permissions and its owners in one PR. The same files are used for later changes. Example target schema:
+
+`config/resources/github/repositories/experimental-ext-example/resource.yaml`
 
 ```yaml
-description: Example MCP extension
+description: Experimental MCP extension
 visibility: public
 managed: true
+topics:
+  - mcp
+pages:
+  enabled: true
+  source:
+    branch: main
+    path: /docs
 ```
 
-`config/resources/github/repositories/ext-example/access.yaml`
+Pages is an illustrative proposed addition to the repository schema, not an existing capability of Access. It may be configured when creating the repository or enabled later, subject to policy and source availability.
+
+`config/resources/github/repositories/experimental-ext-example/access.yaml`
 
 ```yaml
 roles:
-  infrastructure-wg: admin
+  infrastructure-wg: maintain
   moderators: maintain
   members: triage
 ```
 
-The resource declares which roles receive which permissions. Preserve existing direct-user grants where needed. These example permissions do not imply that an owner can grant them.
+`config/resources/github/repositories/experimental-ext-example/owners.yaml`
+
+```yaml
+users: []
+roles:
+  - infrastructure-wg-leads
+```
+
+The creation policy validates the namespace (e.g. `experimental-ext-*`), required settings, initial grants and eligible owners using existing authority in the trusted base. A new resource cannot authorise its own creation through its proposed owners. Once created, its approved owners can request subsequent settings, Pages and access changes within policy.
+
+Keep security defaults, naming rules and lifecycle protections in TypeScript. Preserve existing direct-user grants where necessary. Repository ownership in Access is not equivalent to GitHub admin permission.
+
+### Package registry access
+
+Use the same pattern for package resources. For example, a maintainer requests publishing access or configures trusted publishing for an experimental package:
+
+`config/resources/npm/packages/experimental-ext-example/access.yaml`
+
+```yaml
+roles:
+  infrastructure-wg: publish
+trustedPublisher:
+  repository: modelcontextprotocol/experimental-ext-example
+  workflow: .github/workflows/release.yml
+```
+
+Illustrative schema: resolve verified registry identities from roles and enforce centrally maintained baseline maintainers and trusted-publishing policy. Changing a publisher repository or workflow is a sensitive operation, not a routine grant.
+
+npm and PyPI already have declared publishing access in `src/config/packageAccess.ts`. The current implementation documents interactive npm 2FA for mutations and no PyPI management API. For these providers, self-service means a reviewed, authorised request and declarative desired state, followed by manual execution by an authorised registry administrator and verification/drift reporting where supported. A merged PR alone must not claim that registry access was applied. Preserve unverified roster caveats and do not treat unknown access as absent.
 
 ### Owners
 
@@ -143,7 +186,7 @@ roles:
   - infrastructure-wg-leads
 ```
 
-An existing lead may approve a membership change if policy allows it. Owners are resolved from the trusted base, using direct role membership by default. Empty or missing ownership means central administration only.
+An existing lead may approve changes to an owned role or resource if policy allows it. Owners are resolved from the trusted base, using direct role membership by default. Empty or missing ownership means central administration only.
 
 ## 4. Delegation and policies
 
@@ -154,7 +197,9 @@ An existing lead may approve a membership change if policy allows it. Owners are
 | User identities | Verified onboarding / identity admins |
 | Role definitions | Central maintainers |
 | Ordinary role membership | Role owners, within policy |
-| Resource settings and access | Resource owners, within policy |
+| New experimental / extension repositories | Eligible facilitators or maintainers under creation policy |
+| Existing resources and Pages | Resource owners, within policy |
+| Package publishing access / trusted publishers | Package owners and designated publishing approvers, within policy |
 | Ownership and administrative authority | Central maintainers |
 | Schemas, policies, workflows, defaults | Protected TypeScript / central review |
 
@@ -165,6 +210,10 @@ Illustrative TypeScript policy primitives:
 ```ts
 // Ordinary membership
 minApprovals(1, roleOwners(roleId));
+
+// Repository creation in an allowed namespace
+// Illustrative: resolve authority from the trusted base
+minApprovals(1, authorisedFacilitators);
 
 // Higher-risk changes
 allOf(
@@ -179,8 +228,13 @@ allOf(
 | --- | --- |
 | Explicitly permitted low-risk changes | Automatic authorisation |
 | Ordinary membership | One eligible role owner |
-| Compliant experimental repository creation | Authorised facilitator |
+| Compliant experimental repository creation | Eligible facilitator approval; validated namespace, initial grants and owners |
+| Other repository creation / official designation | Applicable project and governance policy |
 | Routine resource access/settings | Resource owner, within limits |
+| GitHub Pages creation or update | Resource owner, within approved publishing constraints |
+| Package publishing access | Package owner plus designated publishing approval where required |
+| Trusted publisher or release workflow changes | Elevated approval; verify repository/workflow binding |
+| Resource retirement, transfer or destructive changes | Explicit central approval; no implicit destruction |
 | Privileged identity or repository admin grant | Two Core Maintainers |
 | Inheritance or ownership changes | Central approval |
 | Organisation-wide security changes | Core and Lead approval |
@@ -190,31 +244,28 @@ Support role-specific minimum approvals, combined requirements, and majority, su
 
 ## 5. What a contributor sees
 
-A PR adding an existing user to a working group should expose both the infrastructure diff and the effective access impact.
+A PR creating the experimental repository above shows the desired infrastructure, initial grants and required approvals together.
 
-**Infrastructure preview** — desired-resource changes:
-
-```diff
-+ GitHub team membership: infrastructure-wg / example-user
-+ Discord role membership: example-user / infrastructure-wg
-```
-
-**Effective access** — who gains or loses permissions, and why:
+**Infrastructure preview**
 
 ```diff
-+ example-user: GitHub ext-example (admin)
-  via infrastructure-wg
-+ example-user: Discord Infrastructure WG role
++ GitHub repository: experimental-ext-example
++ GitHub Pages: main:/docs
++ GitHub repository grant: infrastructure-wg (maintain)
 ```
 
-The admin grant in this illustrative example requires the higher-risk policy above; a seemingly ordinary membership edit must not bypass it. For ordinary WG permissions, the authorisation check could instead report:
+**Effective access and approval**
 
 ```text
-Required: one existing role owner
-Review: approved by eligible WG lead
-Authorisation: PASS
++ Infrastructure WG: maintain repository
++ Infrastructure WG leads: eligible resource owners
+Required: eligible facilitator approval
+Checks: namespace, settings, initial grants, owners
+Authorisation: PASS (after required approval)
 Voting: not required
 ```
+
+A later PR can change settings, add a team grant or enable Pages using the same workflow, with approval from existing resource owners within policy. A membership change also shows any indirect permission gains; higher-risk grants cannot bypass approval merely because they originate in a membership edit.
 
 Calculate effective managed access for GitHub (teams, repos, organisation roles), Discord (roles and channels), Workspace (groups, provisioning and SSO), Cloudflare (app access), and declared npm/PyPI publishing grants. Explain inheritance paths, overlapping grants and identity remapping. Mark unmanaged or unknown access explicitly.
 
@@ -224,7 +275,7 @@ The mock preview is advisory: it compares desired resources, not live state or r
 
 ![Self-service request, policy evaluation, GitHub approvals or formal consensus, trusted verification and deployment.](authorization-workflow.svg)
 
-Use a trusted required GitHub check. Evaluate the proposed change against protected base configuration and code, including effective access and administrative authority. Apply changes only from protected main.
+Use a trusted required GitHub check. Evaluate the proposed change against protected base configuration and code, including effective access and administrative authority. Apply automated changes only from protected main. For manual-only providers, track execution and verification separately from authorisation.
 
 | Guardrail | Enforcement |
 | --- | --- |
@@ -233,6 +284,8 @@ Use a trusted required GitHub check. Evaluate the proposed change against protec
 | Valid approval evidence | Reject withdrawn, conflicting or stale reviews; bind evidence to the candidate or verified semantic change. Revalidate the final merge candidate and changes to the base. |
 | Protected execution | Untrusted PR code never receives production credentials or state. Policies, schemas, dependencies and workflows cannot be replaced by the PR they authorise. |
 | Safe infrastructure lifecycle | Never implicitly adopt, rename, transfer, archive or delete resources; preserve Pulumi identities and lifecycle options. |
+| Creation authority | Evaluate the requester, approvers, namespace, initial ownership and grants against trusted base policy. |
+| Publishing boundaries | Validate Pages sources, visibility, domains and trusted publisher bindings; protect release and deployment permissions. |
 | Central safeguards | Required checks, separate central review for protected code, merge controls and audited, narrowly restricted emergency bypass. |
 
 Repository protection and any required GitHub App permissions must be configured before delegation is enabled.
@@ -288,9 +341,9 @@ Existing PR: [#291](https://github.com/modelcontextprotocol/access/pull/291), re
 
 ### 3. Declarative resources
 
-- Migrate GitHub repository settings and grants to separate files; keep provider defaults and security requirements in TypeScript.
+- Migrate GitHub repository settings and grants to separate files; support creation and subsequent settings/access management, including Pages configuration. Extend resource schemas to other providers and declared npm/PyPI publishing access; preserve the manual execution/drift workflow for registries. Keep provider defaults and security requirements in TypeScript.
 - Distinguish new managed resources, access-only management and explicit adoption, rename/transfer and archival/deletion. Validate names, references and permission levels.
-- **Done when:** existing settings/grants are preserved, new repositories can be defined through validated YAML, and semantic/mock comparison plus lifecycle review confirm no unintended replacement or archival.
+- **Done when:** existing settings/grants are preserved, experimental repositories and their initial access/ownership can be defined through validated YAML, Pages can be enabled under policy, package declarations retain existing publishing safeguards, and semantic/mock comparison plus lifecycle review confirm no unintended replacement or archival.
 
 ### 4. Effective access
 
@@ -299,13 +352,13 @@ Existing PR: [#291](https://github.com/modelcontextprotocol/access/pull/291), re
 
 ### 5. Ownership and policies
 
-- Introduce the shared ownership schema and typed approval requirements, including automatic authorisation for explicitly permitted changes. Resolve authority from the trusted base.
+- Introduce the shared ownership schema and typed approval requirements, including automatic authorisation for explicitly permitted changes. Resolve creation authority and existing ownership from the trusted base; define operation-specific thresholds for creation, subsequent management, publishing and retirement.
 - **Done when:** ownership remains separate from access; eligible approvers and requirements are computed per operation; tests cover owner-bearing roles, inheritance, overlapping requirements and escalation. Existing approval rules remain in force.
 
 ### 6. Secure self-service
 
-- Enable the trusted required check and repository protections. Start with verified onboarding, ordinary membership, compliant experimental repositories and permitted grants/settings.
-- **Done when:** routine changes can proceed without central intervention or Voting; unauthorised changes cannot pass; regression tests cover identity substitution, self-appointment, nested grants, duplicate accounts, stale reviews, concurrent PRs and lifecycle/security bypass. Final candidates are revalidated and production credentials remain protected.
+- Enable the trusted required check and repository protections. Start with compliant experimental repository creation, initial ownership and grants, subsequent resource management (including Pages), verified onboarding and membership. Add package access requests with manual execution evidence where required.
+- **Done when:** policy-compliant creation and ongoing management can proceed without unnecessary central approval or Voting; manual-only operations distinguish authorisation from execution; unauthorised changes cannot pass; regression tests cover identity substitution, self-appointment, nested grants, duplicate accounts, stale reviews, concurrent PRs and lifecycle/security bypass. Final candidates are revalidated and production credentials remain protected.
 
 ### 7. Optional consensus integration
 
@@ -316,4 +369,4 @@ Existing PR: [#291](https://github.com/modelcontextprotocol/access/pull/291), re
 
 A new configuration database, custom policy language, voting platform or frontend; roster synchronisation; changes to live preview and deployment as part of the credential-free preview refactor.
 
-Success means ordinary changes are managed by the people responsible for them, without weakening infrastructure security or governance.
+Success means authorised contributors can create, own and manage resources throughout their lifecycle, with no unnecessary central bottleneck and without weakening infrastructure security or governance.
