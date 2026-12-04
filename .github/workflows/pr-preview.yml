@@ -34,7 +34,6 @@ jobs:
           test -n "$base"
           test "$head" = "$EXPECTED_HEAD"
           test -z "$extra"
-          git cat-file -e "$base^{commit}"
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "head=$head" >> "$GITHUB_OUTPUT"
           echo "merge=$merge" >> "$GITHUB_OUTPUT"
@@ -72,12 +71,10 @@ jobs:
             git -C "$revision" archive HEAD | tar -x -C "$RUNNER_TEMP/source-$revision"
           done
           docker pull node:22
-          docker image inspect node:22 --format '{{.Id}}' > "$RUNNER_TEMP/preview-image"
 
       - name: Install and record each revision
         run: |
           set -euo pipefail
-          image=$(cat "$RUNNER_TEMP/preview-image")
           pulumi_bin=$(dirname "$(readlink -f "$(command -v pulumi)")")
           for revision in base proposed; do
             # Installation needs network but receives no Actions or provider token,
@@ -86,7 +83,7 @@ jobs:
               --user "$(id -u):$(id -g)" -e HOME=/tmp \
               -e PULUMI_HOME=/tmp/pulumi -e PULUMI_SKIP_UPDATE_CHECK=true \
               -v "$pulumi_bin:/pulumi-bin:ro" \
-              -v "$RUNNER_TEMP/source-$revision:/work" -w /work "$image" \
+              -v "$RUNNER_TEMP/source-$revision:/work" -w /work node:22 \
               sh -ec 'export PATH=/pulumi-bin:$PATH; pulumi install; npm ci'
             # No network, credentials, runner home or Docker socket during recording.
             docker run --rm --network none --read-only --cap-drop ALL \
@@ -95,7 +92,7 @@ jobs:
               -v "$RUNNER_TEMP/source-$revision:/work:ro" \
               -v "$RUNNER_TEMP/recorder:/recorder:ro" \
               -v "$RUNNER_TEMP/graph-$revision:/output" \
-              -w /work "$image" node /recorder/resource-graph.cjs /output/graph.json
+              -w /work node:22 node /recorder/resource-graph.cjs /output/graph.json
           done
 
       - name: Test evaluator and compare graphs offline
@@ -103,22 +100,18 @@ jobs:
           REVIEW: ${{ steps.revisions.outputs.review }}
         run: |
           set -euo pipefail
-          image=$(cat "$RUNNER_TEMP/preview-image")
-          docker run --rm --network none --read-only --cap-drop ALL \
-            --security-opt no-new-privileges --tmpfs /tmp \
-            --user "$(id -u):$(id -g)" -e HOME=/tmp \
-            -v "$RUNNER_TEMP/recorder:/recorder:ro" \
-            -v "$RUNNER_TEMP/source-base:/work:ro" -w /work \
-            -v "$RUNNER_TEMP/graph-base:/base:ro" -e GRAPH_PATH=/base/graph.json \
-            "$image" node --test /recorder/resource-graph.test.cjs
-          compare() {
+          offline() {
             docker run --rm --network none --read-only --cap-drop ALL \
               --security-opt no-new-privileges --tmpfs /tmp \
               --user "$(id -u):$(id -g)" -e HOME=/tmp \
               -v "$RUNNER_TEMP/recorder:/recorder:ro" \
               -v "$RUNNER_TEMP/graph-base:/base:ro" \
               -v "$RUNNER_TEMP/graph-proposed:/proposed:ro" \
-              "$image" node /recorder/resource-graph-diff.cjs /base/graph.json /proposed/graph.json "$@"
+              -e GRAPH_PATH=/base/graph.json node:22 "$@"
+          }
+          offline node --test /recorder/resource-graph.test.cjs
+          compare() {
+            offline node /recorder/resource-graph-diff.cjs /base/graph.json /proposed/graph.json "$@"
           }
           compare >> "$GITHUB_STEP_SUMMARY"
           if [ "$REVIEW" = true ]; then
