@@ -1,0 +1,140 @@
+name: PR Preview
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: PR Preview Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # No environment, provider credentials, production state or write token.
+    steps:
+      - name: Checkout proposed merge
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: proposed
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Resolve actual merge parents
+        id: revisions
+        working-directory: proposed
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          read -r merge base head extra <<< "$(git rev-list --parents -n 1 HEAD)"
+          test -n "$base"
+          test "$head" = "$EXPECTED_HEAD"
+          test -z "$extra"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "merge=$merge" >> "$GITHUB_OUTPUT"
+          if git diff --quiet "$base" "$merge" -- src scripts package.json package-lock.json Pulumi.yaml Pulumi.prod.yaml .github/workflows; then
+            echo "review=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "review=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout base
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.revisions.outputs.base }}
+          path: base
+          persist-credentials: false
+
+      - name: Setup Pulumi
+        uses: pulumi/actions@8582a9e8cc630786854029b4e09281acd6794b58 # v6
+        with:
+          pulumi-version: '3.197.0'
+
+      - name: Prepare isolated source snapshots
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/recorder" "$RUNNER_TEMP/preview-report"
+          # Use one evaluator for both revisions. Bootstrap from proposed only
+          # until the evaluator exists on main.
+          evaluator=base
+          if [ ! -f base/scripts/resource-graph.cjs ]; then evaluator=proposed; fi
+          for file in resource-graph.cjs resource-graph-diff.cjs resource-graph.test.cjs; do
+            git -C "$evaluator" show "HEAD:scripts/$file" > "$RUNNER_TEMP/recorder/$file"
+          done
+          for revision in base proposed; do
+            mkdir -p "$RUNNER_TEMP/source-$revision" "$RUNNER_TEMP/graph-$revision"
+            git -C "$revision" archive HEAD | tar -x -C "$RUNNER_TEMP/source-$revision"
+          done
+          docker pull node:22
+
+      - name: Install and record each revision
+        run: |
+          set -euo pipefail
+          pulumi_bin=$(dirname "$(readlink -f "$(command -v pulumi)")")
+          for revision in base proposed; do
+            # Installation needs network but receives no Actions or provider token,
+            # runner home, other revision, or evaluator mount.
+            docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -e PULUMI_HOME=/tmp/pulumi -e PULUMI_SKIP_UPDATE_CHECK=true \
+              -v "$pulumi_bin:/pulumi-bin:ro" \
+              -v "$RUNNER_TEMP/source-$revision:/work" -w /work node:22 \
+              sh -ec 'export PATH=/pulumi-bin:$PATH; pulumi install; npm ci'
+            # No network, credentials, runner home or Docker socket during recording.
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges --tmpfs /tmp \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$RUNNER_TEMP/source-$revision:/work:ro" \
+              -v "$RUNNER_TEMP/recorder:/recorder:ro" \
+              -v "$RUNNER_TEMP/graph-$revision:/output" \
+              -w /work node:22 node /recorder/resource-graph.cjs /output/graph.json
+          done
+
+      - name: Test evaluator and compare graphs offline
+        env:
+          REVIEW: ${{ steps.revisions.outputs.review }}
+        run: |
+          set -euo pipefail
+          offline() {
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges --tmpfs /tmp \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$RUNNER_TEMP/recorder:/recorder:ro" \
+              -v "$RUNNER_TEMP/graph-base:/base:ro" \
+              -v "$RUNNER_TEMP/graph-proposed:/proposed:ro" \
+              -e GRAPH_PATH=/base/graph.json node:22 "$@"
+          }
+          offline node --test /recorder/resource-graph.test.cjs
+          compare() {
+            offline node /recorder/resource-graph-diff.cjs /base/graph.json /proposed/graph.json "$@"
+          }
+          compare >> "$GITHUB_STEP_SUMMARY"
+          if [ "$REVIEW" = true ]; then
+            echo 'Program, stack configuration, dependencies or preview machinery changed. Review these separately even if there are zero graph changes.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          compare --json > "$RUNNER_TEMP/preview-counts.json"
+
+      - name: Export bounded summary for PR comment
+        env:
+          BASE_SHA: ${{ steps.revisions.outputs.base }}
+          HEAD_SHA: ${{ steps.revisions.outputs.head }}
+          MERGE_SHA: ${{ steps.revisions.outputs.merge }}
+          REVIEW: ${{ steps.revisions.outputs.review }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/preview-report"
+          jq --arg base "$BASE_SHA" --arg head "$HEAD_SHA" --arg merge "$MERGE_SHA" --argjson review "$REVIEW" \
+            '{baseCount,proposedCount,added,removed,changed} + {baseSha: $base, headSha: $head, mergeSha: $merge, review: $review}' "$RUNNER_TEMP/preview-counts.json" \
+            > "$RUNNER_TEMP/preview-report/summary.json"
+
+      - name: Upload preview summary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: preview-summary-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/preview-report/summary.json
+          if-no-files-found: error
+          retention-days: 3
