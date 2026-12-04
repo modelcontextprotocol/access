@@ -1,97 +1,80 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title desc">
-  <title id="title">MCP Access — Entity relationships</title>
-  <desc id="desc">Users and nested roles are members of roles. Resources grant permissions to roles. Separately, existing users and roles may own roles or resources. Ownership determines eligible approvers, and protected TypeScript policies determine authorization requirements.</desc>
-  <defs>
-    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#3574b4"/></marker>
-    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#27836a"/></marker>
-    <style>
-      text {font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:#172b42}
-      .title {font-size:32px;font-weight:700;letter-spacing:-0.6px}
-      .subtitle {font-size:17px;fill:#536579}
-      .section {font-size:17px;font-weight:700;letter-spacing:1.1px}
-      .heading {font-size:23px;font-weight:700}
-      .body {font-size:16px;fill:#43576b}
-      .small {font-size:14px;fill:#536579}
-      .label {font-size:14px;font-weight:600;fill:#35689b}
-      .greenlabel {font-size:14px;font-weight:600;fill:#236f5a}
-      .mono {font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;fill:#536579}
-    </style>
-  </defs>
-  <rect width="1200" height="690" rx="24" fill="#ffffff" stroke="#d8e1ea" stroke-width="2"/>
-  <text x="42" y="52" class="title">MCP Access · Entity relationships</text>
-  <text x="42" y="82" class="subtitle">Separate what people can access from what they can approve.</text>
-
-  <!-- Access plane -->
-  <rect x="34" y="110" width="1132" height="226" rx="18" fill="#eff6fd" stroke="#ccdef0"/>
-  <text x="56" y="142" class="section" fill="#28639c" style="fill:#28639c">01 / ACCESS</text>
-  <text x="195" y="142" class="small">Who receives which permissions?</text>
-
-  <rect x="56" y="169" width="270" height="133" rx="12" fill="#fff" stroke="#bad0e8"/>
-  <circle cx="79" cy="193" r="7" fill="#3574b4"/>
-  <text x="96" y="200" class="heading">Users &amp; nested roles</text>
-  <text x="76" y="230" class="body">Verified people or other roles</text>
-  <text x="76" y="258" class="mono">users/*.yaml</text>
-  <text x="76" y="279" class="mono">roles/*/members.yaml</text>
-
-  <path d="M326 240H463" fill="none" stroke="#3574b4" stroke-width="2.5" marker-end="url(#blue)"/>
-  <text x="394" y="226" class="label" text-anchor="middle">member of</text>
-
-  <rect x="465" y="169" width="270" height="133" rx="12" fill="#fff" stroke="#bad0e8"/>
-  <circle cx="489" cy="193" r="7" fill="#3574b4"/>
-  <text x="505" y="200" class="heading">Role</text>
-  <text x="485" y="230" class="body">Infrastructure WG, maintainers</text>
-  <text x="485" y="258" class="mono">role.yaml</text>
-  <text x="485" y="279" class="mono">members.yaml</text>
-
-  <path d="M874 240H738" fill="none" stroke="#3574b4" stroke-width="2.5" marker-end="url(#blue)"/>
-  <text x="806" y="216" class="label" text-anchor="middle">grants</text>
-  <text x="806" y="232" class="label" text-anchor="middle">permissions to</text>
-
-  <rect x="874" y="169" width="270" height="133" rx="12" fill="#fff" stroke="#bad0e8"/>
-  <circle cx="898" cy="193" r="7" fill="#3574b4"/>
-  <text x="914" y="200" class="heading">Resource</text>
-  <text x="894" y="230" class="body">Repository, channel, group, app</text>
-  <text x="894" y="258" class="mono">resource.yaml</text>
-  <text x="894" y="279" class="mono">access.yaml</text>
-
-  <!-- Governance plane -->
-  <rect x="34" y="354" width="1132" height="253" rx="18" fill="#eff8f4" stroke="#c7e3d6"/>
-  <text x="56" y="386" class="section" style="fill:#236f5a">02 / GOVERNANCE</text>
-  <text x="265" y="386" class="small">Who can authorize a proposed change?</text>
-
-  <rect x="56" y="413" width="270" height="158" rx="12" fill="#fff" stroke="#a9d1bf"/>
-  <circle cx="79" cy="438" r="7" fill="#27836a"/>
-  <text x="96" y="445" class="heading">Ownership</text>
-  <text x="76" y="473" class="body">Existing users or roles</text>
-  <text x="76" y="495" class="body">own a role or resource.</text>
-  <text x="76" y="526" class="mono">owners.yaml</text>
-  <text x="76" y="550" class="small">No provider permissions implied</text>
-
-  <path d="M326 493H463" fill="none" stroke="#27836a" stroke-width="2.5" marker-end="url(#green)"/>
-  <text x="394" y="469" class="greenlabel" text-anchor="middle">eligible</text>
-  <text x="394" y="485" class="greenlabel" text-anchor="middle">approvers</text>
-
-  <rect x="465" y="413" width="270" height="158" rx="12" fill="#fff" stroke="#a9d1bf"/>
-  <circle cx="489" cy="438" r="7" fill="#27836a"/>
-  <text x="505" y="445" class="heading">Change authorization</text>
-  <text x="485" y="473" class="body">Verify the proposed change</text>
-  <text x="485" y="495" class="body">and required approvals.</text>
-  <text x="485" y="526" class="small">GitHub reviews by default</text>
-  <text x="485" y="550" class="small">Voting only for formal consensus</text>
-
-  <path d="M874 493H738" fill="none" stroke="#27836a" stroke-width="2.5" marker-end="url(#green)"/>
-  <text x="806" y="469" class="greenlabel" text-anchor="middle">defines</text>
-  <text x="806" y="485" class="greenlabel" text-anchor="middle">requirements</text>
-
-  <rect x="874" y="413" width="270" height="158" rx="12" fill="#fff" stroke="#a9d1bf"/>
-  <circle cx="898" cy="438" r="7" fill="#27836a"/>
-  <text x="914" y="445" class="heading">Policy</text>
-  <text x="894" y="473" class="body">Allowed operations, approval</text>
-  <text x="894" y="495" class="body">thresholds and security rules</text>
-  <text x="894" y="526" class="mono">src/policies/*.ts</text>
-  <text x="894" y="550" class="small">Protected TypeScript</text>
-
-  <rect x="34" y="625" width="1132" height="42" rx="10" fill="#f4f6f9"/>
-  <text x="56" y="651" class="body" style="font-weight:600">Membership ≠ ownership.</text>
-  <text x="270" y="651" class="body">Owners may approve only changes permitted by centrally enforced policy.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="670" viewBox="0 0 1200 670" role="img" aria-labelledby="title desc">
+<title id="title">MCP Access — self-service access model</title>
+<desc id="desc">Users and nested roles belong to roles. Resources grant permissions to roles. Owners, which are existing users or roles, own roles or resources and identify eligible approvers. Centrally managed TypeScript policies define the requirements for authorizing changes.</desc>
+<defs>
+ <marker id="blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8"><path d="M0 0 8 4 0 8Z" fill="#3569a7"/></marker>
+ <marker id="green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8"><path d="M0 0 8 4 0 8Z" fill="#207b64"/></marker>
+ <style>text{font-family:Arial,Helvetica,sans-serif;fill:#193047} .title{font-size:33px;font-weight:700;letter-spacing:-.6px}.sub{font-size:18px;fill:#53677a}.h{font-size:25px;font-weight:700}.b{font-size:17px;fill:#42576a}.code{font-family:monospace;font-size:15px;fill:#53677a}.lbl{font-size:15px;font-weight:600}.blue{fill:#3569a7}.green{fill:#207b64}.line{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}</style>
+</defs>
+<rect x="1" y="1" width="1198" height="668" rx="20" fill="#fff" stroke="#dce4ec" stroke-width="2"/>
+<text x="42" y="53" class="title">MCP Access · Self-service model</text>
+<text x="42" y="83" class="sub">Who gets access, who owns it, and who can approve changes.</text>
+<path d="M42 105H1158" stroke="#dce4ec"/>
+<!-- Access relationship lines -->
+<path d="M330 198H465" class="line" stroke="#3569a7" marker-end="url(#blue)"/>
+<text x="398" y="186" class="lbl blue" text-anchor="middle">member of</text>
+<path d="M870 198H735" class="line" stroke="#3569a7" marker-end="url(#blue)"/>
+<text x="803" y="169" class="lbl blue" text-anchor="middle">grants</text>
+<text x="803" y="186" class="lbl blue" text-anchor="middle">permissions to</text>
+<!-- Ownership and approval relationship lines -->
+<path d="M560 390V266" class="line" stroke="#207b64" marker-end="url(#green)"/>
+<text x="546" y="330" class="lbl green" text-anchor="end">owns</text>
+<path d="M660 390V319H1005V266" class="line" stroke="#207b64" marker-end="url(#green)"/>
+<text x="830" y="306" class="lbl green" text-anchor="middle">owns</text>
+<path d="M735 450H870" class="line" stroke="#207b64" marker-end="url(#green)"/>
+<text x="803" y="422" class="lbl green" text-anchor="middle">eligible</text>
+<text x="803" y="439" class="lbl green" text-anchor="middle">approvers</text>
+<path d="M195 510V561H1005V510" class="line" stroke="#207b64" marker-end="url(#green)"/>
+<rect x="475" y="548" width="250" height="25" fill="#fff"/>
+<text x="600" y="566" class="lbl green" text-anchor="middle">defines approval requirements</text>
+<!-- Cards -->
+<g>
+ <rect x="60" y="131" width="270" height="135" rx="13" fill="#f1f6fd" stroke="#b9d1ee"/>
+ <circle cx="85" cy="158" r="8" fill="#3569a7"/>
+ <text x="102" y="166" class="h">Users</text>
+ <text x="80" y="196" class="b">Verified identities</text>
+ <text x="80" y="218" class="b">Users or nested roles</text>
+ <text x="80" y="244" class="code">users/*.yaml</text>
+</g>
+<g>
+ <rect x="465" y="131" width="270" height="135" rx="13" fill="#e6effc" stroke="#8eafe0" stroke-width="2"/>
+ <circle cx="490" cy="158" r="8" fill="#3569a7"/>
+ <text x="507" y="166" class="h">Roles</text>
+ <text x="485" y="196" class="b">Working groups, maintainers</text>
+ <text x="485" y="218" class="b">and other teams</text>
+ <text x="485" y="244" class="code">role.yaml · members.yaml</text>
+</g>
+<g>
+ <rect x="870" y="131" width="270" height="135" rx="13" fill="#f1f6fd" stroke="#b9d1ee"/>
+ <circle cx="895" cy="158" r="8" fill="#3569a7"/>
+ <text x="912" y="166" class="h">Resources</text>
+ <text x="890" y="196" class="b">GitHub repos, Discord channels</text>
+ <text x="890" y="218" class="b">Workspace groups, apps</text>
+ <text x="890" y="244" class="code">resource.yaml · access.yaml</text>
+</g>
+<g>
+ <rect x="60" y="390" width="270" height="120" rx="13" fill="#f0f8f5" stroke="#b5d9ca"/>
+ <circle cx="85" cy="417" r="8" fill="#207b64"/>
+ <text x="102" y="425" class="h">Policies</text>
+ <text x="80" y="453" class="b">Allowed changes and thresholds</text>
+ <text x="80" y="480" class="code">Protected TypeScript</text>
+</g>
+<g>
+ <rect x="465" y="390" width="270" height="120" rx="13" fill="#e8f5ef" stroke="#91c7b3" stroke-width="2"/>
+ <circle cx="490" cy="417" r="8" fill="#207b64"/>
+ <text x="507" y="425" class="h">Owners</text>
+ <text x="485" y="453" class="b">Existing users or roles</text>
+ <text x="485" y="480" class="code">owners.yaml</text>
+</g>
+<g>
+ <rect x="870" y="390" width="270" height="120" rx="13" fill="#f0f8f5" stroke="#b5d9ca"/>
+ <circle cx="895" cy="417" r="8" fill="#207b64"/>
+ <text x="912" y="425" class="h">Authorization</text>
+ <text x="890" y="453" class="b">GitHub PR approvals</text>
+ <text x="890" y="480" class="b">Voting only for formal consensus</text>
+</g>
+<rect x="42" y="598" width="1116" height="46" rx="10" fill="#f4f6f9"/>
+<circle cx="66" cy="621" r="5" fill="#3569a7"/><text x="80" y="627" class="b">Membership determines access.</text>
+<circle cx="391" cy="621" r="5" fill="#207b64"/><text x="405" y="627" class="b">Ownership determines eligible approvers.</text>
+<circle cx="794" cy="621" r="5" fill="#207b64"/><text x="808" y="627" class="b">Policy determines sufficient approvals.</text>
 </svg>
