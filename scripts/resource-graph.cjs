@@ -61,7 +61,6 @@ function loadConfig() {
   };
 }
 
-
 function mockId(type, name) {
   return createHash('sha256')
     .update(type + ':' + name)
@@ -160,12 +159,32 @@ async function main() {
       if (resources.has(urn)) return callback(new Error('Duplicate resource: ' + urn));
       const options = {};
       for (const key of [
-        'parent', 'custom', 'protect', 'dependenciesList', 'provider',
-        'propertydependenciesMap', 'deletebeforereplace', 'deletebeforereplacedefined',
-        'version', 'ignorechangesList', 'additionalsecretoutputsList', 'aliasurnsList',
-        'importid', 'customtimeouts', 'remote', 'providersMap', 'replaceonchangesList',
-        'plugindownloadurl', 'retainondelete', 'aliasesList', 'deletedwith',
-        'replaceWithList', 'replacementTrigger', 'hidediffsList', 'envvarmappingsMap',
+        'parent',
+        'custom',
+        'protect',
+        'dependenciesList',
+        'provider',
+        'propertydependenciesMap',
+        'deletebeforereplace',
+        'deletebeforereplacedefined',
+        'version',
+        'ignorechangesList',
+        'additionalsecretoutputsList',
+        'aliasurnsList',
+        'importid',
+        'customtimeouts',
+        'remote',
+        'providersMap',
+        'replaceonchangesList',
+        'plugindownloadurl',
+        'pluginchecksumsMap',
+        'retainondelete',
+        'aliasesList',
+        'deletedwith',
+        'replaceWithList',
+        'replacementTrigger',
+        'hidediffsList',
+        'envvarmappingsMap',
       ]) {
         if (raw[key] !== undefined) options[key] = raw[key];
       }
@@ -173,6 +192,12 @@ async function main() {
         options.propertydependenciesMap = Object.fromEntries(options.propertydependenciesMap);
       }
       if (options.providersMap) options.providersMap = Object.fromEntries(options.providersMap);
+      if (options.pluginchecksumsMap) {
+        options.pluginchecksumsMap = Object.fromEntries(options.pluginchecksumsMap);
+      }
+      if (options.envvarmappingsMap) {
+        options.envvarmappingsMap = Object.fromEntries(options.envvarmappingsMap);
+      }
       resources.set(urn, {
         urn,
         type: req.getType(),
@@ -237,7 +262,7 @@ async function main() {
   const sorted = [...resources.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const graph = sorted.map(([, resource]) => canonicalResource(resource));
   writeFileSync(output, JSON.stringify(graph, null, 2) + '\n');
-  console.log('Recorded ' + graph.length + ' desired resources (mocked; no live state).');
+  console.log('Recorded ' + graph.length + ' graph entries (mocked; no live state).');
 }
 
 main().catch((error) => {
