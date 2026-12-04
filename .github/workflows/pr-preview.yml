@@ -16,15 +16,38 @@ jobs:
     # No environment, provider credentials, production state or write token.
     steps:
       - name: Checkout proposed merge
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: proposed
+          fetch-depth: 2
           persist-credentials: false
 
+      - name: Resolve actual merge parents
+        id: revisions
+        working-directory: proposed
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          read -r merge base head extra <<< "$(git rev-list --parents -n 1 HEAD)"
+          test -n "$base"
+          test "$head" = "$EXPECTED_HEAD"
+          test -z "$extra"
+          git cat-file -e "$base^{commit}"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "merge=$merge" >> "$GITHUB_OUTPUT"
+          if git diff --quiet "$base" "$merge" -- src ':!src/config' scripts package.json package-lock.json Pulumi.yaml Pulumi.prod.yaml .github/workflows; then
+            echo "review=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "review=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout base
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ steps.revisions.outputs.base }}
           path: base
           persist-credentials: false
 
@@ -34,7 +57,7 @@ jobs:
           node-version: '22'
 
       - name: Setup Pulumi
-        uses: pulumi/actions@v6
+        uses: pulumi/actions@8582a9e8cc630786854029b4e09281acd6794b58 # v6
         with:
           pulumi-version: '3.197.0'
 
@@ -86,21 +109,23 @@ jobs:
 
       - name: Export bounded summary for PR comment
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ steps.revisions.outputs.base }}
+          HEAD_SHA: ${{ steps.revisions.outputs.head }}
+          MERGE_SHA: ${{ steps.revisions.outputs.merge }}
+          REVIEW: ${{ steps.revisions.outputs.review }}
         run: |
           mkdir -p "$RUNNER_TEMP/preview-report"
           node proposed/scripts/resource-graph-diff.cjs \
             "$RUNNER_TEMP/graph-base/graph.json" \
             "$RUNNER_TEMP/graph-proposed/graph.json" --json > "$RUNNER_TEMP/preview-counts.json"
-          jq --arg base "$BASE_SHA" --arg head "$HEAD_SHA" \
-            '. + {baseSha: $base, headSha: $head}' "$RUNNER_TEMP/preview-counts.json" \
+          jq --arg base "$BASE_SHA" --arg head "$HEAD_SHA" --arg merge "$MERGE_SHA" --argjson review "$REVIEW" \
+            '. + {baseSha: $base, headSha: $head, mergeSha: $merge, review: $review}' "$RUNNER_TEMP/preview-counts.json" \
             > "$RUNNER_TEMP/preview-report/summary.json"
 
       - name: Upload preview summary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: preview-summary
+          name: preview-summary-${{ github.run_attempt }}
           path: ${{ runner.temp }}/preview-report/summary.json
           if-no-files-found: error
           retention-days: 3
