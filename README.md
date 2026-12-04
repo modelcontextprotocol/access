@@ -272,17 +272,21 @@ A refresh isn't read-only. `make refresh` and `pulumi preview --refresh` can cha
 ### Credential-free PR preview
 
 The [PR Preview workflow](.github/workflows/pr-preview.yml) runs the actual Pulumi program
-using SDK mocks and synthetic configuration, with network disabled during graph recording.
+using SDK mocks, each revision's non-secret production configuration, and fake credentials.
+Dependency installation runs in separate networked containers without Actions tokens; graph
+recording and comparison run offline.
 It compares the desired resources from the base commit and proposed merge commit and publishes
 the difference in the job summary. A separate [comment workflow](.github/workflows/preview-comment.yml)
 from the default branch posts bounded summary counts to the PR without executing proposed code.
 Neither workflow uses production state or provider credentials. Fork PRs are supported.
 
-The graph is advisory: it captures resource registrations, inputs and selected lifecycle options,
-not provider behavior, implicit dependencies or live drift. Changes to the recorder or program
-can affect the result; this is not an authorization check. Dynamic provider implementation changes
-are excluded from the comparison. Discord role ID lists are compared as sets. Review code changes
-separately.
+The graph is advisory: it captures resource registrations, resolved inputs, effective providers,
+parent and alias metadata, dependency information and stack outputs, not provider behavior or live
+drift. The base evaluator is used once available on main; bootstrap uses the proposed evaluator.
+Dynamic provider implementation changes are excluded from graph counts, and program, stack config,
+dependency and evaluator changes are flagged for separate review. A malicious PR can fabricate
+results; this is not an authorization check. Comments describe specific revisions and can become
+stale when main advances. Discord role ID lists are compared as sets.
 
 To compare local snapshots, run `node scripts/resource-graph.cjs /tmp/graph.json` after installing
 dependencies in each checkout, using the same recorder for both. Run
