@@ -1,5 +1,5 @@
 /**
- * Removes people from the GitHub teams in roles.ts whom users.ts doesn't put there. Pulumi
+ * Removes people from the GitHub teams whom the role files don't put there. Pulumi
  * manages only the memberships it created, so it never sees someone added by hand.
  *
  * Only direct members count. GitHub gives a parent team its child teams' members too.
@@ -122,7 +122,7 @@ async function main(): Promise<void> {
 
   const { removals, skipped } = planRemovals(live, declared);
   for (const reason of skipped) console.log(`::warning::Skipped ${reason}`);
-  console.log(`${removals.length} people in teams that users.ts doesn't put them in`);
+  console.log(`${removals.length} people in teams that the role files don't put them in`);
   for (const { team, login } of removals) console.log(`- ${login} in ${team}`);
   if (!apply) return;
 

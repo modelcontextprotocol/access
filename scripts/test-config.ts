@@ -8,7 +8,7 @@
 import { ROLES, buildRoleLookup, getRolesForPlatform, type Role } from '../src/config/roles';
 import { ROLE_IDS, isValidRoleId, type RoleId } from '../src/config/roleIds';
 import { assertSafeToRemove, declaredTeamMembers, planRemovals } from '../src/config/teamSync';
-import { MEMBERS } from '../src/config/users';
+import { buildMembers, MEMBERS, type UserEntry } from '../src/config/users';
 import { getTeamGrantErrors, hasProvisionUserRole } from '../src/config/utils';
 import {
   NPM_ORG,
@@ -279,6 +279,75 @@ test('All members have at least one identifier', () =>
   MEMBERS.every((m) => m.github || m.email || m.discord));
 test('All member role references are valid', () =>
   MEMBERS.every((m) => m.memberOf.every((id) => roleLookup.has(id))));
+
+// Directory validation must fail closed on collisions or broken references.
+const testRole = { id: ROLE_IDS.GO_SDK, description: 'Test', members: [] };
+const sampleUsers: UserEntry[] = [
+  { id: 'alice', user: { github: 'Alice', githubUserId: 1, discord: '100', email: 'a@example.com' } },
+  { id: 'bob', user: { github: 'bob', githubUserId: 2 } },
+];
+
+function rejectsDirectory(entries: UserEntry[], members: string[], pattern: RegExp): boolean {
+  try {
+    buildMembers(entries, [{ ...testRole, members }]);
+    return false;
+  } catch (error) {
+    return pattern.test(String(error));
+  }
+}
+
+test('Role files are the source of direct membership', () => {
+  const members = buildMembers(sampleUsers, [{ ...testRole, members: ['alice'] }]);
+  return members[0].memberOf.includes(ROLE_IDS.GO_SDK) && members[1].memberOf.length === 0;
+});
+test('Duplicate internal IDs are rejected', () =>
+  rejectsDirectory([...sampleUsers, sampleUsers[0]], [], /Duplicate user ID/));
+test('Case-insensitive GitHub collisions are rejected', () =>
+  rejectsDirectory(
+    [...sampleUsers, { id: 'other', user: { github: 'alice' } }],
+    [],
+    /Duplicate github /
+  ));
+test('Duplicate numeric GitHub IDs are rejected', () =>
+  rejectsDirectory(
+    [...sampleUsers, { id: 'other', user: { github: 'other', githubUserId: 1 } }],
+    [],
+    /Duplicate githubUserId/
+  ));
+test('Duplicate Discord identities are rejected', () =>
+  rejectsDirectory(
+    [...sampleUsers, { id: 'other', user: { discord: '100' } }],
+    [],
+    /Duplicate discord/
+  ));
+test('Case-insensitive email collisions are rejected', () =>
+  rejectsDirectory(
+    [...sampleUsers, { id: 'other', user: { email: 'A@EXAMPLE.COM' } }],
+    [],
+    /Duplicate email/
+  ));
+test('Workspace and explicit email collisions are rejected', () =>
+  rejectsDirectory(
+    [
+      { id: 'alice', user: { github: 'alice', googleEmailPrefix: 'alice' } },
+      { id: 'other', user: { email: 'ALICE@modelcontextprotocol.io' } },
+    ],
+    [],
+    /Duplicate email identity/
+  ));
+test('Unknown and duplicate role members are rejected', () =>
+  rejectsDirectory(sampleUsers, ['missing'], /Unknown user/) &&
+  rejectsDirectory(sampleUsers, ['alice', 'alice'], /Duplicate member/));
+test('Identity-less user records are rejected', () =>
+  rejectsDirectory([{ id: 'empty', user: {} }], [], /must have a GitHub/));
+test('Duplicate role IDs are rejected', () => {
+  try {
+    buildMembers(sampleUsers, [testRole, testRole]);
+    return false;
+  } catch (error) {
+    return /Duplicate role ID/.test(String(error));
+  }
+});
 
 // Test specific roles exist
 test('CORE_MAINTAINERS role exists', () => !!roleLookup.get(ROLE_IDS.CORE_MAINTAINERS));

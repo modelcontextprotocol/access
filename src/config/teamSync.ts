@@ -23,7 +23,7 @@ export interface RemovalPlan {
 /** Most removals one deploy may make. More than this likely means a mistake in the config. */
 export const MAX_REMOVALS = 20;
 
-/** The logins that users.ts puts directly in each GitHub team, in lower case. */
+/** The logins that the role files put directly in each GitHub team, in lower case. */
 export function declaredTeamMembers(
   members: readonly Member[] = MEMBERS,
   roles: readonly Role[] = ROLES
@@ -41,8 +41,8 @@ export function declaredTeamMembers(
 }
 
 /**
- * The people to remove: in a managed team, but not put there by users.ts. A team that lacks
- * someone users.ts declares is skipped. That person may have renamed their account, and would
+ * The people to remove: in a managed team, but not put there by the role files. A team that lacks
+ * someone the role files declare is skipped. That person may have renamed their account, and would
  * then look like someone undeclared.
  */
 export function planRemovals(
@@ -71,7 +71,7 @@ export function assertSafeToRemove(removals: readonly Removal[], max = MAX_REMOV
   if (removals.length > max) {
     throw new Error(
       `${removals.length} removals is over the limit of ${max}, so nothing was removed. ` +
-        'Add the people to users.ts, or remove them in GitHub.'
+        'Add the people to the relevant role files, or remove them in GitHub.'
     );
   }
 }

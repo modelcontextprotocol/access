@@ -123,9 +123,9 @@ async function checkOrgMembership(): Promise<void> {
     drifts.push({
       description:
         `Unexpected org member: "${user}" (role: ${roster[user]}) is in the "${NPM_ORG}" org ` +
-        `but not declared in packageAccess.ts/users.ts`,
+        `but not declared in packageAccess.ts or user files`,
       commands: [
-        `# Either add npm: '${user}' to the right member in src/config/users.ts (or UNMAPPED_NPM_USERS), or remove them:`,
+        `# Either add npm: '${user}' to the right member in src/config/users/ (or UNMAPPED_NPM_USERS), or remove them:`,
         `npm org rm ${NPM_ORG} ${user}`,
       ],
     });

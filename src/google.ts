@@ -33,7 +33,7 @@ ROLES.forEach((role: Role) => {
 
       // Permit external (non-workspace) members only on groups whose role
       // explicitly opts in via allowExternalMembers in config/roles.ts.
-      // Who is actually a member is still governed entirely by config/users.ts;
+      // Who is actually a member is still governed entirely by config/roles/;
       // validate-config enforces that every external member's role opts in.
       // This field must stay DECLARED: when omitted, the provider defaults it
       // to false on every `pulumi up`, and Google then silently purges
