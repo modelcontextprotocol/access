@@ -2,6 +2,18 @@
 
 [Roadmap](README.md) · Implementation: [#292](https://github.com/modelcontextprotocol/access/pull/292)
 
+## Example: PR preview
+
+```text
++ GitHub team membership: infrastructure-wg / example-user
+~ GitHub repository: ext-example (description)
+- Discord role membership: old-user / infrastructure-wg
+```
+
+A contributor sees an advisory desired-resource diff, even on a fork PR.
+
+## Approach
+
 PRs need infrastructure feedback without access to production credentials or Pulumi state.
 
 ```mermaid

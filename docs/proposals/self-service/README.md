@@ -4,6 +4,43 @@ Routine access changes should not require a central administrator. Let maintaine
 
 This is a proposal for discussion, not a change to existing access or governance.
 
+## Entity relationships
+
+```mermaid
+flowchart LR
+    U[User] -->|member of| R[Role]
+    N[Nested role] -->|member of| R
+    X[Resource] -->|grants permission to| R
+    U -->|can be an owner| O[Ownership]
+    R -->|can be an owner| O
+    O -->|owns| R
+    O -->|owns| X
+    O -->|identifies eligible approvers| A[Change authorization]
+    P[TypeScript policy] -->|constrains operations and approvals| A
+```
+
+Membership determines access. Ownership identifies eligible approvers, not provider permissions. Policies determine which changes those owners can authorize.
+
+## Example: adding a working group member
+
+Edit `config/roles/infrastructure-wg/members.yaml`:
+
+```yaml
+users:
+  - example-user
+roles: []
+```
+
+The existing `owners.yaml` identifies eligible approvers:
+
+```yaml
+users: []
+roles:
+  - infrastructure-wg-leads
+```
+
+A protected TypeScript policy could require one eligible owner approval. The PR shows effective access changes; after authorization and merge, Pulumi applies them. No vote is needed for ordinary membership.
+
 ## How it works
 
 ```mermaid
@@ -22,6 +59,8 @@ flowchart TD
 Git is the source of truth. YAML describes desired state; TypeScript defines schemas, policies, defaults and enforcement. Resources grant permissions to roles, and roles contain users or other roles. Ownership is separate from membership and provider permissions.
 
 ## Proposed repository structure
+
+Most contributors edit only `config/`. Protected implementation details are shown at a high level.
 
 ```text
 access/
@@ -47,34 +86,13 @@ access/
 │       ├── discord/channels/
 │       ├── google/groups/
 │       └── cloudflare/applications/
-├── src/
+├── src/                      # Protected TypeScript
 │   ├── schemas/
-│   │   ├── user.ts
-│   │   ├── role.ts
-│   │   ├── membership.ts
-│   │   ├── ownership.ts
-│   │   └── resources/
 │   ├── config/
-│   │   ├── users.ts
-│   │   ├── roles.ts
-│   │   └── resources.ts
 │   ├── policies/
-│   │   ├── identities.ts
-│   │   ├── membership.ts
-│   │   ├── ownership.ts
-│   │   ├── github.ts
-│   │   ├── discord.ts
-│   │   ├── google.ts
-│   │   └── cloudflare.ts
 │   ├── effective-access/
 │   ├── authorization/
-│   ├── integrations/
-│   │   └── voting.ts (optional)
-│   ├── github.ts
-│   ├── discord.ts
-│   ├── google.ts
-│   ├── cloudflare.ts
-│   └── index.ts
+│   └── …                     # Pulumi/provider code and integrations
 ├── scripts/
 ├── .github/
 │   ├── CODEOWNERS
@@ -103,21 +121,6 @@ Illustrative target, not an exhaustive inventory of existing files.
 | `resource.yaml` | Resource settings | Resource owners, within policy |
 | `access.yaml` | Access grants | Resource owners, within policy |
 | `src/` and workflows | Schemas, policies, enforcement and provisioning | Protected code |
-
-For example, a role's `members.yaml` might contain:
-
-```yaml
-users:
-  - example-user
-roles: []
-```
-
-Its separate `owners.yaml` might contain:
-
-```yaml
-roles:
-  - infrastructure-wg-leads
-```
 
 An owner is eligible to approve changes; ownership does not itself grant membership or provider admin permissions. Policies define permitted operations and thresholds (one owner, multiple Core/Lead Maintainers, or automatic authorization for explicitly allowed low-risk changes). These thresholds are proposals for review, not new governance rules.
 

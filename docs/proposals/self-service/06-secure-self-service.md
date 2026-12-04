@@ -2,6 +2,20 @@
 
 [Roadmap](README.md) · Depends on [5](05-ownership-and-policies.md)
 
+## Example: a WG lead approves a membership PR
+
+```text
+Change: add example-user to infrastructure-wg
+Policy: one existing role owner
+Effective access: ordinary WG permissions
+Review: approved by eligible WG lead
+Authorization: PASS (no vote required)
+```
+
+A PR that also appoints its author as owner or grants repository admin access cannot pass under that ordinary-membership policy.
+
+## Approach
+
 Enforce policies with a trusted required GitHub check before permitting delegated changes.
 
 ```mermaid

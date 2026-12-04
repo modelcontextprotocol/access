@@ -2,9 +2,7 @@
 
 [Roadmap](README.md) · Depends on [4](04-effective-access.md)
 
-Introduce administrative ownership without granting provider admin privileges.
-
-## Ownership
+## Example: who can approve a change?
 
 `config/roles/infrastructure-wg/owners.yaml`:
 
@@ -15,15 +13,21 @@ roles:
   - infrastructure-wg-leads
 ```
 
-Use the same two-field schema for resources. Owners are resolved against the trusted base, using direct membership by default. Missing/empty ownership means central administration only. Ownership changes remain centrally approved, as do changes that expand administrative authority through an owner-bearing role.
-
-## Policies
-
-Keep approval logic in protected TypeScript, not YAML. Illustrative API:
+For an ordinary membership change, a protected policy could require one eligible owner approval:
 
 ```ts
 minApprovals(1, roleOwners(roleId));
+```
 
+## Ownership
+
+Introduce administrative ownership without granting provider admin privileges. Use the same two-field schema for resources. Owners are resolved against the trusted base, using direct membership by default. Missing/empty ownership means central administration only. Ownership changes remain centrally approved, as do changes that expand administrative authority through an owner-bearing role.
+
+## Policies
+
+Keep approval logic in protected TypeScript, not YAML. For higher-risk changes, the illustrative API can combine approval requirements:
+
+```ts
 allOf(
   minApprovals(2, CORE_MAINTAINERS),
   minApprovals(1, LEAD_MAINTAINERS),

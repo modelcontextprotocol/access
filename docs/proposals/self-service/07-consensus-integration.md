@@ -2,7 +2,7 @@
 
 [Roadmap](README.md) · Depends on [5](05-ownership-and-policies.md) and [6](06-secure-self-service.md)
 
-Reuse [MCP Voting](https://voting.modelcontextprotocol.io/) for decisions that explicitly require formal consensus. Ordinary membership and resource management use GitHub approvals and must not depend on Voting.
+## Example: a change requiring formal consensus
 
 ```ts
 requireConsensus({
@@ -14,6 +14,10 @@ requireConsensus({
 ```
 
 Illustrative only: the actual mechanism, duration, electorate, confidentiality and veto rules follow applicable governance policy. Consensus does not necessarily mean unanimity. Sealed results do not by themselves guarantee anonymous ballots.
+
+## Approach
+
+Reuse [MCP Voting](https://voting.modelcontextprotocol.io/) for decisions that explicitly require formal consensus. Ordinary membership and resource management use GitHub approvals and must not depend on Voting.
 
 ```mermaid
 sequenceDiagram

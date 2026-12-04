@@ -2,9 +2,7 @@
 
 [Roadmap](README.md) · Depends on [1](01-credential-free-previews.md) · Implementation: [#291](https://github.com/modelcontextprotocol/access/pull/291) (revise the draft to YAML)
 
-Split monolithic user and role definitions into files that can be reviewed independently. Keep the existing typed provisioning interfaces during the migration.
-
-## Configuration
+## Example: a working group member
 
 `config/users/example-user.yaml`:
 
@@ -33,6 +31,10 @@ users:
   - example-user
 roles: []
 ```
+
+## Approach
+
+Split monolithic user and role definitions into files that can be reviewed independently. Keep the existing typed provisioning interfaces during the migration.
 
 Use stable filename/directory identifiers, independent of changes to provider identities. Preserve intentionally separate accounts. Ownership is added in [5](05-ownership-and-policies.md).
 

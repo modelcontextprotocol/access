@@ -2,7 +2,7 @@
 
 [Roadmap](README.md) · Depends on [2](02-declarative-users-and-roles.md)
 
-Move GitHub repository definitions and grants to individually reviewable configuration. Start with GitHub; extend the same pattern to other providers later.
+## Example: an extension repository
 
 `config/resources/github/repositories/ext-example/resource.yaml`:
 
@@ -22,6 +22,10 @@ roles:
 ```
 
 These are illustrative grants, not a delegation policy.
+
+## Approach
+
+Move GitHub repository definitions and grants to individually reviewable configuration. Start with GitHub; extend the same pattern to other providers later.
 
 ```mermaid
 flowchart LR
