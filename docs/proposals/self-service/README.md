@@ -73,10 +73,10 @@ One stable identifier per user; provider identities can change without renaming 
 `config/users/example-user.yaml`
 
 ```yaml
-github: example-user
-githubUserId: 12345678
-discord: "123456789012345678"
-firstName: Example
+github: example-user # GitHub login; may change
+githubUserId: 12345678 # Stable GitHub identity for verification
+discord: "123456789012345678" # Discord user ID, kept as a string
+firstName: Example # Profile information for Workspace provisioning
 lastName: User
 ```
 
@@ -89,14 +89,15 @@ Keep provider-specific role definitions. Declare GitHub child teams only in the 
 ```yaml
 description: Infrastructure Working Group
 github:
-  team: infrastructure-wg
+  team: infrastructure-wg # GitHub team slug
 discord:
-  role: infrastructure working group (synced)
+  role: infrastructure working group (synced) # Discord role name
 ```
 
 `config/roles/infrastructure-wg/members.yaml`
 
 ```yaml
+# Direct members, referenced by their stable user file IDs.
 - example-user
 ```
 
@@ -108,11 +109,11 @@ Membership is just a list of user IDs. Define GitHub team nesting in the parent:
 description: MCP Working Groups
 github:
   team: working-groups
-  children:
+  children: # These teams inherit the parent team's GitHub repository permissions.
     - infrastructure-wg
     - transport-wg
     - registry-wg
-provisionUser: true
+provisionUser: true # Eligible members may opt into a Workspace account.
 ```
 
 Illustrative subset of the existing hierarchy. The loader converts `github.children` into the existing internal `github.parent` relationship used by Pulumi and Workspace eligibility. There is no second source of truth. Reject missing references, multiple parents and cycles.
@@ -130,10 +131,10 @@ A facilitator or maintainer can propose a new experimental repository, its initi
 ```yaml
 description: Experimental MCP extension
 topics:
-  - mcp
-pages:
+  - mcp # Repository discovery tag
+pages: # Proposed GitHub Pages support; requires a Pulumi implementation.
   branch: main
-  path: /docs
+  path: /docs # Publish this directory from the selected branch.
 ```
 
 Each resource type exposes a small, typed allowlist of the settings supported by our Pulumi implementation, not the entire provider API. Reuse the existing `RepositorySettings` interface and adapter in [src/config/repoAccess.ts](../../../src/config/repoAccess.ts) and [src/github.ts](../../../src/github.ts).
@@ -158,15 +159,17 @@ A repository with `resource.yaml` is managed; one with only access configuration
 `config/resources/github/repositories/experimental-ext-example/access.yaml`
 
 ```yaml
+# Role IDs mapped to GitHub repository permission levels.
 roles:
-  infrastructure-wg: maintain
+  infrastructure-wg: maintain # Maintain the repository without admin access.
   moderators: maintain
-  members: triage
+  members: triage # Manage issues and PRs without write access.
 ```
 
 `config/resources/github/repositories/experimental-ext-example/owners.yaml`
 
 ```yaml
+# Existing role whose members may approve resource changes under policy.
 roles:
   - infrastructure-wg-leads
 ```
@@ -183,8 +186,8 @@ Use the same pattern for package resources. For example, a maintainer requests p
 
 ```yaml
 roles:
-  infrastructure-wg: publish
-trustedPublisher:
+  infrastructure-wg: publish # Resolve members to verified npm identities.
+trustedPublisher: # Bind publishing to an approved GitHub Actions workflow.
   repository: modelcontextprotocol/experimental-ext-example
   workflow: .github/workflows/release.yml
 ```
@@ -200,6 +203,7 @@ The same ownership format applies to a role or a resource. List existing user ID
 `config/roles/infrastructure-wg/owners.yaml`
 
 ```yaml
+# Eligible approvers for this role's membership changes, subject to policy.
 roles:
   - infrastructure-wg-leads
 ```
