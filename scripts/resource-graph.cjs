@@ -188,15 +188,8 @@ async function main() {
       ]) {
         if (raw[key] !== undefined) options[key] = raw[key];
       }
-      if (options.propertydependenciesMap) {
-        options.propertydependenciesMap = Object.fromEntries(options.propertydependenciesMap);
-      }
-      if (options.providersMap) options.providersMap = Object.fromEntries(options.providersMap);
-      if (options.pluginchecksumsMap) {
-        options.pluginchecksumsMap = Object.fromEntries(options.pluginchecksumsMap);
-      }
-      if (options.envvarmappingsMap) {
-        options.envvarmappingsMap = Object.fromEntries(options.envvarmappingsMap);
+      for (const key of Object.keys(options)) {
+        if (key.endsWith('Map')) options[key] = Object.fromEntries(options[key]);
       }
       resources.set(urn, {
         urn,
@@ -259,8 +252,9 @@ async function main() {
     }
   }
 
-  const sorted = [...resources.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const graph = sorted.map(([, resource]) => canonicalResource(resource));
+  const graph = [...resources.values()]
+    .sort((a, b) => a.urn.localeCompare(b.urn))
+    .map(canonicalResource);
   writeFileSync(output, JSON.stringify(graph, null, 2) + '\n');
   console.log('Recorded ' + graph.length + ' graph entries (mocked; no live state).');
 }
