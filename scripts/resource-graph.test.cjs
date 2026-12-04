@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { readFileSync } = require('node:fs');
 const { compare } = require('./resource-graph-diff.cjs');
 
 const item = (name, inputs = {}, options = {}) => ({
@@ -42,9 +43,11 @@ test('rejects duplicate resource identities', () => {
 });
 
 test('detects effective provider, parent, alias, dependencies and secret changes', () => {
-  const before = item('a', { value: 'x' }, {
-    provider: 'old', parent: 'root', aliasesList: [], dependenciesList: ['a'],
-  });
+  const before = item(
+    'a',
+    { value: 'x' },
+    { provider: 'old', parent: 'root', aliasesList: [], dependenciesList: ['a'] }
+  );
   for (const patch of [
     { provider: 'new' },
     { parent: 'other' },
@@ -54,8 +57,14 @@ test('detects effective provider, parent, alias, dependencies and secret changes
     const after = { ...before, options: { ...before.options, ...patch } };
     assert.equal(compare([before], [after]).changed.length, 1);
   }
-  const secret = { '4dabf18193072939515e22adb298388d': '1b47061264138c4ac30d75fd1eb44270', value: 'x' };
-  assert.equal(compare([before], [{ ...before, inputs: { value: secret } }]).changed.length, 1);
+  const secret = {
+    '4dabf18193072939515e22adb298388d': '1b47061264138c4ac30d75fd1eb44270',
+    value: 'x',
+  };
+  assert.equal(
+    compare([before], [{ ...before, inputs: { value: secret } }]).changed.length,
+    1
+  );
 });
 
 test('distinguishes same-named resources by URN', () => {
@@ -69,3 +78,26 @@ test('captures output and invocation differences', () => {
   assert.equal(compare([a], [{ ...a, outputs: { secret: false } }]).changed.length, 1);
   assert.equal(compare([a], [{ ...a, calls: [{ token: 'y' }] }]).changed.length, 1);
 });
+
+test(
+  'real recorder captures resolved Cloudflare provider and stack outputs',
+  { skip: !process.env.GRAPH_PATH },
+  () => {
+    const graph = JSON.parse(readFileSync(process.env.GRAPH_PATH, 'utf8'));
+    const policy = graph.find((resource) => resource.name === 'access-policy-workspace-sso');
+    assert.ok(policy, 'Missing Workspace SSO policy');
+    assert.match(policy.options.provider, /pulumi:providers:cloudflare/);
+    assert.ok(policy.urn, 'Missing URN');
+    const stack = graph.find((resource) => resource.type === 'pulumi:pulumi:Stack');
+    assert.ok(stack?.outputs, 'Missing registered stack outputs');
+    assert.ok(
+      stack.calls.some(
+        (call) => call.token === 'github:index/getOrganizationRoles:getOrganizationRoles'
+      )
+    );
+    assert.ok(
+      graph.some((resource) => Object.keys(resource.options.propertydependenciesMap ?? {}).length),
+      'No property dependencies recorded'
+    );
+  }
+);
