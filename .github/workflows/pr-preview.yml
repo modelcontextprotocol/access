@@ -51,61 +51,79 @@ jobs:
           path: base
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
       - name: Setup Pulumi
         uses: pulumi/actions@8582a9e8cc630786854029b4e09281acd6794b58 # v6
         with:
           pulumi-version: '3.197.0'
 
-      - name: Install base dependencies
-        working-directory: base
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: pulumi install
-
-      - name: Install proposed dependencies
-        working-directory: proposed
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: pulumi install
-
-      - name: Install npm dependencies
+      - name: Prepare isolated source snapshots
         run: |
-          npm ci --prefix base
-          npm ci --prefix proposed
-
-      - name: Check recorder formatting
-        working-directory: proposed
-        run: |
-          diff -u scripts/resource-graph.cjs <(node_modules/.bin/prettier scripts/resource-graph.cjs)
-
-      - name: Test graph comparison
-        run: node --test proposed/scripts/resource-graph.test.cjs
-
-      - name: Record desired resources offline
-        run: |
-          docker pull node:22
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/recorder" "$RUNNER_TEMP/preview-report"
+          # Use one evaluator for both revisions. Bootstrap from proposed only
+          # until the evaluator exists on main.
+          evaluator=base
+          if [ ! -f base/scripts/resource-graph.cjs ]; then evaluator=proposed; fi
+          for file in resource-graph.cjs resource-graph-diff.cjs resource-graph.test.cjs; do
+            git -C "$evaluator" show "HEAD:scripts/$file" > "$RUNNER_TEMP/recorder/$file"
+          done
           for revision in base proposed; do
-            mkdir -p "$RUNNER_TEMP/graph-$revision"
+            mkdir -p "$RUNNER_TEMP/source-$revision" "$RUNNER_TEMP/graph-$revision"
+            git -C "$revision" archive HEAD | tar -x -C "$RUNNER_TEMP/source-$revision"
+          done
+          docker pull node:22
+          docker image inspect node:22 --format '{{.Id}}' > "$RUNNER_TEMP/preview-image"
+
+      - name: Install and record each revision
+        run: |
+          set -euo pipefail
+          image=$(cat "$RUNNER_TEMP/preview-image")
+          pulumi_bin=$(dirname "$(readlink -f "$(command -v pulumi)")")
+          for revision in base proposed; do
+            # Installation needs network but receives no Actions or provider token,
+            # runner home, other revision, or evaluator mount.
+            docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -e PULUMI_HOME=/tmp/pulumi -e PULUMI_SKIP_UPDATE_CHECK=true \
+              -v "$pulumi_bin:/pulumi-bin:ro" \
+              -v "$RUNNER_TEMP/source-$revision:/work" -w /work "$image" \
+              sh -ec 'export PATH=/pulumi-bin:$PATH; pulumi install; npm ci'
+            # No network, credentials, runner home or Docker socket during recording.
             docker run --rm --network none --read-only --cap-drop ALL \
               --security-opt no-new-privileges --tmpfs /tmp \
               --user "$(id -u):$(id -g)" -e HOME=/tmp \
-              -v "$PWD/$revision:/work:ro" \
-              -v "$PWD/proposed/scripts/resource-graph.cjs:/recorder/resource-graph.cjs:ro" \
-              -v "$PWD/proposed/scripts/resource-graph-diff.cjs:/recorder/resource-graph-diff.cjs:ro" \
+              -v "$RUNNER_TEMP/source-$revision:/work:ro" \
+              -v "$RUNNER_TEMP/recorder:/recorder:ro" \
               -v "$RUNNER_TEMP/graph-$revision:/output" \
-              -w /work node:22 node /recorder/resource-graph.cjs /output/graph.json
+              -w /work "$image" node /recorder/resource-graph.cjs /output/graph.json
           done
 
-      - name: Compare desired resources
+      - name: Test evaluator and compare graphs offline
+        env:
+          REVIEW: ${{ steps.revisions.outputs.review }}
         run: |
-          node proposed/scripts/resource-graph-diff.cjs \
-            "$RUNNER_TEMP/graph-base/graph.json" \
-            "$RUNNER_TEMP/graph-proposed/graph.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          image=$(cat "$RUNNER_TEMP/preview-image")
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --tmpfs /tmp \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$RUNNER_TEMP/recorder:/recorder:ro" \
+            -v "$RUNNER_TEMP/source-proposed:/work:ro" -w /work \
+            "$image" node --test /recorder/resource-graph.test.cjs
+          compare() {
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges --tmpfs /tmp \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$RUNNER_TEMP/recorder:/recorder:ro" \
+              -v "$RUNNER_TEMP/graph-base:/base:ro" \
+              -v "$RUNNER_TEMP/graph-proposed:/proposed:ro" \
+              "$image" node /recorder/resource-graph-diff.cjs /base/graph.json /proposed/graph.json "$@"
+          }
+          compare >> "$GITHUB_STEP_SUMMARY"
+          if [ "$REVIEW" = true ]; then
+            echo 'Program, stack configuration, dependencies or preview machinery changed. Review these separately even if there are zero graph changes.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          compare --json > "$RUNNER_TEMP/preview-counts.json"
 
       - name: Export bounded summary for PR comment
         env:
@@ -119,7 +137,7 @@ jobs:
             "$RUNNER_TEMP/graph-base/graph.json" \
             "$RUNNER_TEMP/graph-proposed/graph.json" --json > "$RUNNER_TEMP/preview-counts.json"
           jq --arg base "$BASE_SHA" --arg head "$HEAD_SHA" --arg merge "$MERGE_SHA" --argjson review "$REVIEW" \
-            '. + {baseSha: $base, headSha: $head, mergeSha: $merge, review: $review}' "$RUNNER_TEMP/preview-counts.json" \
+            '{baseCount,proposedCount,added,removed,changed} + {baseSha: $base, headSha: $head, mergeSha: $merge, review: $review}' "$RUNNER_TEMP/preview-counts.json" \
             > "$RUNNER_TEMP/preview-report/summary.json"
 
       - name: Upload preview summary
