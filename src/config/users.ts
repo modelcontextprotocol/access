@@ -556,6 +556,7 @@ export const MEMBERS: readonly Member[] = [
   {
     github: 'jeffhandley',
     githubUserId: 1031940,
+    discord: '108017316628803584',
     firstName: 'Jeff',
     lastName: 'Handley',
     memberOf: [ROLE_IDS.CSHARP_SDK, ROLE_IDS.CSHARP_SDK_ADMIN],
@@ -791,6 +792,14 @@ export const MEMBERS: readonly Member[] = [
       ROLE_IDS.WORKING_GROUPS,
       ROLE_IDS.RELEASE_MANAGERS,
     ],
+  },
+  {
+    github: 'luisquintanilla',
+    githubUserId: 46974588,
+    discord: '727687304596160593',
+    firstName: 'Luis',
+    lastName: 'Quintanilla',
+    memberOf: [ROLE_IDS.CSHARP_SDK, ROLE_IDS.CSHARP_SDK_ADMIN],
   },
   {
     github: 'maciej-kisiel',
