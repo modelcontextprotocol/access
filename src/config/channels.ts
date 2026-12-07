@@ -155,6 +155,14 @@ export interface DiscordNewChannelConfig extends DiscordChannelSettings {
 
 export type DiscordChannelConfig = DiscordAdoptedChannelConfig | DiscordNewChannelConfig;
 
+/** Access to the security audit channel, for maintainers and external auditors alike */
+const AUDIT_CHANNEL_ACCESS: readonly DiscordChannelPermission[] = [
+  'VIEW_CHANNEL',
+  'SEND_MESSAGES',
+  'CREATE_PUBLIC_THREADS',
+  'SEND_MESSAGES_IN_THREADS',
+];
+
 /**
  * Channels managed by Pulumi. Empty until maintainers add entries, so deploys are a
  * no-op. Examples:
@@ -226,6 +234,18 @@ export const DISCORD_CHANNELS: readonly DiscordChannelConfig[] = [
       },
       { role: ROLE_IDS.MODERATORS, allow: ['SEND_MESSAGES'] },
       { role: ROLE_IDS.COMMUNITY_MANAGERS, allow: ['SEND_MESSAGES'] },
+    ],
+  },
+  // #security-audit-ostif-2026 is private. These roles get access; anyone else's is set in
+  // Discord. To end the external auditors' access, take them out of the role in users.ts:
+  // deleting this whole entry leaves the overwrites in place.
+  {
+    id: '1571927739882274896',
+    type: 'text',
+    permissionOverwrites: [
+      { role: ROLE_IDS.LEAD_MAINTAINERS, allow: AUDIT_CHANNEL_ACCESS },
+      { role: ROLE_IDS.CORE_MAINTAINERS, allow: AUDIT_CHANNEL_ACCESS },
+      { role: ROLE_IDS.SECURITY_AUDIT_2026, allow: AUDIT_CHANNEL_ACCESS },
     ],
   },
 ];

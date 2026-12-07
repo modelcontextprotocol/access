@@ -858,7 +858,7 @@ test('Tag drift ignores Discord tag IDs and ordering but catches changed tags', 
 console.log('\nTesting Discord channel permission overwrites...\n');
 const SEND = (1n << 11n).toString(); // SEND_MESSAGES
 const THREADS = ((1n << 35n) | (1n << 38n)).toString(); // CREATE_PUBLIC_THREADS | SEND_MESSAGES_IN_THREADS
-const VIEW = (1n << 10n).toString(); // VIEW_CHANNEL, not managed
+const VIEW = (1n << 10n).toString(); // VIEW_CHANNEL, not declared by THREAD_ONLY
 const THREAD_ONLY = resolveDiscordPermissionOverwrite(
   {
     role: DISCORD_EVERYONE_ROLE,
@@ -868,6 +868,7 @@ const THREAD_ONLY = resolveDiscordPermissionOverwrite(
   OTHER_SNOWFLAKE
 );
 test('Channel permission bits match the Discord API', () =>
+  discordChannelPermissionBitfield(['VIEW_CHANNEL']) === '1024' &&
   discordChannelPermissionBitfield(['SEND_MESSAGES']) === '2048' &&
   discordChannelPermissionBitfield(['CREATE_PUBLIC_THREADS']) === '34359738368' &&
   discordChannelPermissionBitfield(['CREATE_PRIVATE_THREADS']) === '68719476736' &&
