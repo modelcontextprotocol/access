@@ -228,6 +228,24 @@ export const DISCORD_CHANNELS: readonly DiscordChannelConfig[] = [
       { role: ROLE_IDS.COMMUNITY_MANAGERS, allow: ['SEND_MESSAGES'] },
     ],
   },
+  // #security-audit-ostif-2026 is private. Only the external auditors' access is managed
+  // here; who else can see the channel is set in Discord. To end that access, take the
+  // auditors out of the role in users.ts: deleting this entry leaves the overwrite in place.
+  {
+    id: '1571927739882274896',
+    type: 'text',
+    permissionOverwrites: [
+      {
+        role: ROLE_IDS.SECURITY_AUDIT_2026,
+        allow: [
+          'VIEW_CHANNEL',
+          'SEND_MESSAGES',
+          'CREATE_PUBLIC_THREADS',
+          'SEND_MESSAGES_IN_THREADS',
+        ],
+      },
+    ],
+  },
 ];
 
 /** Pulumi resource name for a channel entry (stable across deploys). */

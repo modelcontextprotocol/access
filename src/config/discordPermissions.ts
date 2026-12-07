@@ -51,10 +51,11 @@ export function mergeDiscordRolePermissions(
 /**
  * Permissions that may be allowed or denied per channel through `permissionOverwrites`
  * in channels.ts. Separate from the role allowlist above: these are only ever applied
- * to one channel, never granted server-wide on a role. Limited to the posting
- * permissions needed to make a text channel thread-only; extend in a reviewed PR.
+ * to one channel, never granted server-wide on a role. Limited to seeing a channel and
+ * posting in it; extend in a reviewed PR.
  */
 export const DISCORD_CHANNEL_PERMISSION_BITS = {
+  VIEW_CHANNEL: 1n << 10n,
   SEND_MESSAGES: 1n << 11n,
   CREATE_PUBLIC_THREADS: 1n << 35n,
   CREATE_PRIVATE_THREADS: 1n << 36n,
