@@ -488,7 +488,13 @@ export const MEMBERS: readonly Member[] = [
     discord: '340718902096953344',
     firstName: 'Stephen',
     lastName: 'Halter',
-    memberOf: [ROLE_IDS.CSHARP_SDK, ROLE_IDS.CSHARP_SDK_ADMIN, ROLE_IDS.SECURITY_TEAM],
+    googleEmailPrefix: 'stephen',
+    memberOf: [
+      ROLE_IDS.CSHARP_SDK,
+      ROLE_IDS.CSHARP_SDK_ADMIN,
+      ROLE_IDS.SECURITY_TEAM,
+      ROLE_IDS.WORKSPACE_SSO,
+    ],
   },
   {
     github: 'herczyn',
