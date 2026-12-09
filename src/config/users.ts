@@ -970,6 +970,7 @@ export const MEMBERS: readonly Member[] = [
     googleEmailPrefix: 'ochafik',
     existingGWSUser: true,
     memberOf: [
+      ROLE_IDS.ACCESS_MAINTAINERS,
       ROLE_IDS.WORKSPACE_SSO,
       ROLE_IDS.FILE_UPLOADS_WG,
       ROLE_IDS.MCP_APPS_WG,
