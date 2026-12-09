@@ -1,0 +1,7 @@
+description = "File Uploads Working Group"
+
+[github]
+team = "file-uploads-wg"
+
+[discord]
+role = "file uploads working group (synced)"

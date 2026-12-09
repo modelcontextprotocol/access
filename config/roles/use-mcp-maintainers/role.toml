@@ -1,0 +1,6 @@
+# Discord only
+description = "use-mcp maintainers"
+provisionUser = true
+
+[discord]
+role = "use-mcp maintainers (synced)"

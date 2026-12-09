@@ -1,0 +1,4 @@
+description = "Members enabled for Google Workspace SAML sign-in"
+
+[github]
+team = "workspace-sso"

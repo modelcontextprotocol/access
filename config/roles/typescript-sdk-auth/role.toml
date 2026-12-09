@@ -1,0 +1,5 @@
+# GitHub only - for CODEOWNERS
+description = "Code owners for auth in Typescript SDK"
+
+[github]
+team = "typescript-sdk-auth"

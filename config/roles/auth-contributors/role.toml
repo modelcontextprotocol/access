@@ -1,0 +1,9 @@
+# No parent team: a child team inherits its parent's repository access.
+# Nesting under auth-maintainers would grant admin on ext-auth, and nesting
+# under members would grant push on modelcontextprotocol. This role grants
+# push on ext-auth only (repoAccess.ts).
+# GitHub only
+description = "Auth extension contributors with write access to ext-auth"
+
+[github]
+team = "auth-contributors"

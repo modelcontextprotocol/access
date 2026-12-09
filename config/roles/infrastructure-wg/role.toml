@@ -1,0 +1,7 @@
+description = "Infrastructure Working Group"
+
+[github]
+team = "infrastructure-wg"
+
+[discord]
+role = "infrastructure working group (synced)"

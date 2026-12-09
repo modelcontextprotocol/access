@@ -1,0 +1,7 @@
+description = "Interceptors Working Group"
+
+[github]
+team = "interceptors-wg"
+
+[discord]
+role = "interceptors working group (synced)"

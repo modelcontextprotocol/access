@@ -1,0 +1,5 @@
+# No parent team: must not inherit access to other repositories
+description = "Server variants extension collaborators"
+
+[github]
+team = "variants-collaborators"

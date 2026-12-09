@@ -1,0 +1,7 @@
+description = "Auth Tool Scopes Working Group"
+
+[github]
+team = "auth-wg-tool-scopes"
+
+[discord]
+role = "auth tool scopes working group (synced)"

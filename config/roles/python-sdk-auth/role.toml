@@ -1,0 +1,5 @@
+# GitHub only - for CODEOWNERS
+description = "Python SDK auth code owners"
+
+[github]
+team = "python-sdk-auth"

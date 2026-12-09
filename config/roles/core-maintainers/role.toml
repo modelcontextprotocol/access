@@ -1,0 +1,11 @@
+description = "Core maintainers"
+provisionUser = true
+
+[github]
+team = "core-maintainers"
+
+[discord]
+role = "core maintainers (synced)"
+
+[google]
+group = "core-maintainers"

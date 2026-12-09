@@ -1,0 +1,5 @@
+# Discord only
+description = "Client Implementor Interest Group"
+
+[discord]
+role = "client implementor interest group (synced)"

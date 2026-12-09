@@ -1,0 +1,7 @@
+description = "Governance Working Group"
+
+[github]
+team = "governance-wg"
+
+[discord]
+role = "governance working group (synced)"
