@@ -1,6 +1,6 @@
 # MCP access
 
-This repository decides who has access to what in the MCP project: GitHub, Google Workspace, Discord and Cloudflare. Access is described in TypeScript, reviewed in pull requests, and applied with [Pulumi](https://www.pulumi.com/) when a change merges to `main`.
+This repository decides who has access to what in the MCP project: GitHub, Google Workspace, Discord and Cloudflare. User identities and roles are described in TOML; other access is described in TypeScript, reviewed in pull requests, and applied with [Pulumi](https://www.pulumi.com/) when a change merges to `main`.
 
 - [Where things are](#where-things-are)
 - [Make a change](#make-a-change)
@@ -16,8 +16,8 @@ This repository decides who has access to what in the MCP project: GitHub, Googl
 
 | To change                            | Edit                                                           |
 | ------------------------------------ | -------------------------------------------------------------- |
-| Who is in which group                | [`src/config/users.ts`](src/config/users.ts)                   |
-| Which groups exist                   | [`src/config/roles.ts`](src/config/roles.ts)                   |
+| Who is in which group                | [`config/roles/`](config/roles/)                               |
+| Which groups exist                   | [`config/roles/`](config/roles/)                               |
 | Who can access a repository          | [`src/config/repoAccess.ts`](src/config/repoAccess.ts)         |
 | Organization-wide GitHub roles       | [`src/config/orgRoles.ts`](src/config/orgRoles.ts)             |
 | GitHub organization settings         | [`src/config/orgSettings.ts`](src/config/orgSettings.ts)       |
@@ -33,41 +33,39 @@ npm and PyPI are the exception to automatic deploys. Their expected access is re
 2. Open a pull request. A core maintainer has to approve it.
 3. Merge it. The [Deploy workflow](.github/workflows/deploy.yml) applies it, usually within 10 to 20 minutes.
 
-Manual changes to anything managed here are usually undone by the next deploy. That includes people added to a team in GitHub's UI. The deploy removes anyone from a team that [`users.ts`](src/config/users.ts) doesn't put them in, up to 20 at a time. A team that lacks someone declared there is skipped with a warning. To list who would be removed, run `npm run sync-team-members`.
+Manual changes to anything managed here are usually undone by the next deploy. That includes people added to a team in GitHub's UI. The deploy removes anyone from a team that [`config/roles/`](config/roles/) doesn't put them in, up to 20 at a time. A team that lacks someone declared there is skipped with a warning. To list who would be removed, run `npm run sync-team-members`.
 
 ## Common tasks
 
 ### Add someone to a group
 
-Add the group's role to their `memberOf` in [`users.ts`](src/config/users.ts). If they aren't listed yet, add an entry in alphabetical order:
+Add the person's stable ID to `config/roles/<role>/members.toml`. For a new person, first create `config/users/their-username.toml`:
 
-```ts
-{
-  github: 'their-username',
-  discord: '123456789012345678', // optional, their Discord user ID
-  memberOf: [ROLE_IDS.TYPESCRIPT_SDK],
-},
+```toml
+github = "their-username"
+discord = "123456789012345678"
 ```
+
+Then append `"their-username"` to the role's `members` array. Keep the filename stable even when a provider login changes. Role definitions are in `role.toml`; GitHub child teams are listed under the parent's `github.children`, not in the child. Protected role constants remain in `src/config/roleIds.ts`.
 
 Someone new to the organization gets an invitation by email and has no access until they accept it.
 
 ### Add or remove a registry admin
 
-Add `ROLE_IDS.REGISTRY_ADMINS` to their `memberOf`, or remove it. The registry checks the `registry-admins` team each time an admin signs in, and admin tokens that were already issued last up to 5 minutes.
+Add their user ID to `config/roles/registry-admins/members.toml`, or remove it. The registry checks the `registry-admins` team each time an admin signs in, and admin tokens that were already issued last up to 5 minutes.
 
 ### Get an @modelcontextprotocol.io account
 
-Maintainers, SDK maintainers and working group members can have one, and sign in to it with GitHub. Add these fields to your entry in [`users.ts`](src/config/users.ts), and add the sign-in role to your `memberOf`:
+Maintainers, SDK maintainers and working group members can have one, and sign in to it with GitHub. Add these fields to your user TOML file and add your ID to `config/roles/workspace-sso/members.toml`:
 
-```ts
-githubUserId: 12345678, // the "id" at https://api.github.com/users/your-username
-firstName: 'Your',
-lastName: 'Name',
-googleEmailPrefix: 'yourname', // yourname@modelcontextprotocol.io
-memberOf: [/* your roles, */ ROLE_IDS.WORKSPACE_SSO],
+```toml
+githubUserId = 12345678
+firstName = "Your"
+lastName = "Name"
+googleEmailPrefix = "yourname"
 ```
 
-After the deploy, enter your new address on the Google sign-in page and it sends you to GitHub. If you already have an account, add `githubUserId` and `ROLE_IDS.WORKSPACE_SSO` to use GitHub sign-in. Workspace admins keep their passwords. See [GitHub sign-in for Google Workspace](#github-sign-in-for-google-workspace).
+After the deploy, enter your new address on the Google sign-in page and it sends you to GitHub. If you already have an account, add `githubUserId` and membership in `workspace-sso` to use GitHub sign-in. Workspace admins keep their passwords. See [GitHub sign-in for Google Workspace](#github-sign-in-for-google-workspace).
 
 ### Create a repository
 
@@ -101,7 +99,7 @@ People get access through teams. These rules explain most of what you'll see:
 - **Core and lead maintainers are admins of every repository**, through an organization role.
 - **A child team gets everything its parent has.** SDK teams are under `sdk-maintainers`, which is under `steering-committee`, so they get its `triage` on `modelcontextprotocol`, `.github`, `inspector` and `quickstart-resources`, `pull` on `maintainer-docs`, and `push` on `docs`.
 - **Working and interest groups inherit nothing from `steering-committee`.** A group has its own grants and those of its group parent.
-- **Some teams must not have a parent**, so that they can't inherit access. Comments in [`roles.ts`](src/config/roles.ts) mark them.
+- **Some teams must not have a parent**, so that they can't inherit access. Comments in [`config/roles/`](config/roles/) mark them.
 - **On `servers`, grant teams one by one.** Don't give it to `steering-committee`, because that would reach every SDK team.
 - **Grants to one person** (`users` in `repoAccess.ts`) are exceptions. Prefer a team.
 
@@ -127,7 +125,7 @@ Some teams are outside the ladder: `security-managers`, `security-team`, `worksp
 
 ## Discord
 
-The deploy gives people the Discord roles of their groups, if their entry in [`users.ts`](src/config/users.ts) has a Discord ID. It also manages the channels listed in [`channels.ts`](src/config/channels.ts).
+The deploy gives people the Discord roles of their groups, if their entry in [`config/users/`](config/users/) has a Discord ID. It also manages the channels listed in [`channels.ts`](src/config/channels.ts).
 
 A refresh corrects Discord roles too, so don't run `make refresh` or `pulumi preview --refresh` only to look.
 
@@ -167,7 +165,7 @@ To make a text channel thread-only, adopt it and set `permissionOverwrites`:
 
 ### Permission overwrites
 
-Each entry names a role from [`roles.ts`](src/config/roles.ts) or `DISCORD_EVERYONE_ROLE`, and the permissions to allow and deny. Only permissions listed in [`discordPermissions.ts`](src/config/discordPermissions.ts) can be used.
+Each entry names a role from [`config/roles/`](config/roles/) or `DISCORD_EVERYONE_ROLE`, and the permissions to allow and deny. Only permissions listed in [`discordPermissions.ts`](src/config/discordPermissions.ts) can be used.
 
 Only the listed permissions are managed. Other permissions, and overwrites for other roles or members, stay as they are. Removing a permission clears it on the next deploy. Administrators bypass overwrites.
 
@@ -183,7 +181,7 @@ Only the listed permissions are managed. Other permissions, and overwrites for o
 
 ### Give someone access
 
-Add `ROLE_IDS.SECURITY_TEAM` to their `memberOf` in [`users.ts`](src/config/users.ts). That role grants no repository access.
+Add their user ID to `config/roles/security-team/members.toml`. That role grants no repository access.
 
 To let in another team, add its role to the policy in `accessPolicies.ts`.
 
@@ -201,10 +199,10 @@ People sign in to their `@modelcontextprotocol.io` account with GitHub. Cloudfla
 
 ### Enable someone
 
-In a reviewed pull request, change their entry in [`users.ts`](src/config/users.ts):
+In a reviewed pull request, change their entry in [`config/users/`](config/users/):
 
 1. Confirm their numeric GitHub ID with them and set `githubUserId`. CI checks every recorded GitHub ID against its configured login.
-2. Add `ROLE_IDS.WORKSPACE_SSO` to their `memberOf`. They also need a role that gives them a Workspace account.
+2. Add their user ID to `config/roles/workspace-sso/members.toml`. They also need a role that gives them a Workspace account.
 
 The deploy moves their account into the `/Model Context Protocol/GitHub SSO` organizational unit, including accounts marked `existingGWSUser`. If an admin moves it out by hand, the next deploy moves it back. A refresh does too. Removing the role returns the account to the unit it came from.
 
@@ -228,7 +226,7 @@ The Cloudflare token that edits Access applications can change which Workspace i
 
 1. Suspend the Workspace account, reset its sign-in cookies, and revoke OAuth grants and app passwords where they apply.
 2. Revoke their Cloudflare Access sessions.
-3. Remove the Workspace SSO role in `users.ts` and deploy.
+3. Remove the user ID from `config/roles/workspace-sso/members.toml` and deploy.
 
 The Access application and policy sessions last one hour. Cloudflare can reuse stored GitHub membership until the global session ends, so check that setting. Google manages its own sessions.
 
@@ -238,11 +236,11 @@ The Access application and policy sessions last one hour. Cloudflare can reuse s
 
 npm can still be read automatically. The [drift workflow](.github/workflows/package-drift.yml) compares it with the config every week and on demand. It needs `NPM_READ_TOKEN`, a read-only npm token with organization read access, and skips the check without it. Keep that token read-only, because npm tokens that can write expire after 90 days at most.
 
-npm organization members come from the `npm` field in [`users.ts`](src/config/users.ts).
+npm organization members come from the `npm` field in [`config/users/`](config/users/).
 
 ### Change npm access
 
-1. Merge the change to `packageAccess.ts` or `users.ts`.
+1. Merge the change to `packageAccess.ts` or `config/users/`.
 2. Run `NPM_TOKEN=<read-only token> npm run check-package-drift`. It prints the `npm` commands that would fix the differences.
 3. Read them, especially the removals.
 4. As an npm organization owner, log in with `npm login` and run the commands in one session. At the first 2FA prompt, choose **Don't ask again for 5 minutes**. With `sleep 2` between commands, about 80 fit in that time.
@@ -250,7 +248,7 @@ npm organization members come from the `npm` field in [`users.ts`](src/config/us
 
 ### Change PyPI access
 
-- **Add a maintainer:** under **Manage project > Collaborators**, invite them by PyPI username. They have no access until they accept the email. Then record them in `packageAccess.ts` and in the `pypi` field of `users.ts`.
+- **Add a maintainer:** under **Manage project > Collaborators**, invite them by PyPI username. They have no access until they accept the email. Then record them in `packageAccess.ts` and in the `pypi` field of `config/users/`.
 - **Add a trusted publisher:** under **Manage project > Publishing**, add the GitHub repository and workflow. Prefer this to API tokens.
 
 ## Deployment, secrets and keys

@@ -1,0 +1,10 @@
+description = "Filesystems Working Group"
+
+[github]
+team = "filesystems-wg"
+children = [
+  "filesystems-wg-leads",
+]
+
+[discord]
+role = "filesystems working group (synced)"

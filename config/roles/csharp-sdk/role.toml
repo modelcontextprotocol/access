@@ -1,0 +1,10 @@
+description = "Official C# SDK maintainers"
+
+[github]
+team = "csharp-sdk"
+children = [
+  "csharp-sdk-admin",
+]
+
+[discord]
+role = "c# sdk maintainers (synced)"

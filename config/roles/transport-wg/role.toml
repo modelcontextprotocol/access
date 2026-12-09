@@ -1,0 +1,7 @@
+description = "Transport Working Group"
+
+[github]
+team = "transport-wg"
+
+[discord]
+role = "transports working group (synced)"

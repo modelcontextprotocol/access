@@ -1,0 +1,10 @@
+description = "Tasks and Events Working Group"
+
+[github]
+team = "tasks-events-wg"
+children = [
+  "tasks-events-wg-leads",
+]
+
+[discord]
+role = "tasks & events working group (synced)"

@@ -1,0 +1,7 @@
+description = "Server Card Working Group"
+
+[github]
+team = "server-card-wg"
+
+[discord]
+role = "server card working group (synced)"

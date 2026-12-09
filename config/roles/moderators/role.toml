@@ -1,0 +1,11 @@
+description = "Community moderators"
+provisionUser = true
+
+[github]
+team = "moderators"
+
+[discord]
+role = "community moderators (synced)"
+
+[google]
+group = "moderators"

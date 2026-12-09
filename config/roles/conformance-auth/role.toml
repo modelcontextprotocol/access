@@ -1,0 +1,5 @@
+# GitHub only - for CODEOWNERS in the conformance repo
+description = "Conformance authorization-server code owners"
+
+[github]
+team = "conformance-auth"

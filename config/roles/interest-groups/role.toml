@@ -1,0 +1,13 @@
+# No parent team: groups must not inherit steering-committee repo permissions
+# No discord - organizational container
+description = "Interest Groups"
+
+[github]
+team = "interest-groups"
+children = [
+  "agents-ig",
+  "financial-services-ig",
+  "primitive-grouping-ig",
+  "security-ig",
+  "tool-annotations-ig",
+]

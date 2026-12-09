@@ -1,0 +1,5 @@
+# Discord only - no GitHub equivalent
+description = "Discord server administrators"
+
+[discord]
+role = "administrators (synced)"

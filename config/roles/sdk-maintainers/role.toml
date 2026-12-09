@@ -1,0 +1,26 @@
+# SDK maintainers are also general maintainers
+# Covers all SDK teams via github.parent (e.g. python-sdk, rust-sdk)
+description = "Authors and maintainers of official MCP SDKs"
+discordImplies = [
+  "maintainers",
+]
+provisionUser = true
+
+[github]
+team = "sdk-maintainers"
+children = [
+  "csharp-sdk",
+  "go-sdk",
+  "java-sdk",
+  "kotlin-sdk",
+  "mcp-apps-sdk",
+  "php-sdk",
+  "python-sdk",
+  "ruby-sdk",
+  "rust-sdk",
+  "swift-sdk",
+  "typescript-sdk",
+]
+
+[discord]
+role = "sdk maintainers (synced)"

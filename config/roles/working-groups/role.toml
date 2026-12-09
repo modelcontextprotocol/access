@@ -1,0 +1,26 @@
+# No parent team: groups must not inherit steering-committee repo permissions
+# No discord - organizational container
+# Covers all working groups via github.parent (e.g. transport-wg, tasks-events-wg)
+description = "MCP Working Groups"
+provisionUser = true
+
+[github]
+team = "working-groups"
+children = [
+  "registry-maintainers",
+  "auth-maintainers",
+  "auth-wg-tool-scopes",
+  "auth-wg-fine-grained-authz",
+  "transport-wg",
+  "tasks-events-wg",
+  "mcp-apps-wg",
+  "server-card-wg",
+  "interceptors-wg",
+  "file-uploads-wg",
+  "skills-over-mcp-wg",
+  "filesystems-wg",
+  "core-primitive-wg",
+  "infrastructure-wg",
+  "governance-wg",
+  "sdk-wg",
+]

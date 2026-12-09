@@ -1,0 +1,10 @@
+# No parent team: must not inherit steering-committee repo permissions.
+# Triage on core public repos is granted per repository in repoAccess.ts,
+# not via the all_repo_triage org role, which would include private repos.
+description = "Members on the contributor ladder (https://modelcontextprotocol.io/community/contributor-ladder#member)"
+
+[github]
+team = "members"
+
+[discord]
+role = "members (synced)"

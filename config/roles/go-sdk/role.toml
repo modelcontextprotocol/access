@@ -1,0 +1,7 @@
+description = "The Go SDK Team"
+
+[github]
+team = "go-sdk"
+
+[discord]
+role = "go sdk maintainers (synced)"

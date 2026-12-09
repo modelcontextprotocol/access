@@ -1,0 +1,14 @@
+# No discord - this is a GitHub-only organizational container
+description = "MCP Steering Committee"
+
+[github]
+team = "steering-committee"
+children = [
+  "lead-maintainers",
+  "core-maintainers",
+  "moderators",
+  "docs-maintainers",
+  "inspector-maintainers",
+  "mcpb-maintainers",
+  "sdk-maintainers",
+]

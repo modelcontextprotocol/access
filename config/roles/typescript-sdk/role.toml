@@ -1,0 +1,10 @@
+description = "Official TypeScript SDK"
+
+[github]
+team = "typescript-sdk"
+children = [
+  "typescript-sdk-auth",
+]
+
+[discord]
+role = "typescript sdk maintainers (synced)"

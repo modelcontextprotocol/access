@@ -1,0 +1,6 @@
+# No parent team: must not inherit steering-committee repo permissions
+# GitHub only
+description = "Write access to the access repository"
+
+[github]
+team = "access-maintainers"

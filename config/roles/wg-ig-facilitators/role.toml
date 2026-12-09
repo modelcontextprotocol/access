@@ -1,0 +1,6 @@
+# Discord only - grants meet.modelcontextprotocol.io calendar access
+description = "Working Group and Interest Group facilitators with calendar access"
+provisionUser = true
+
+[discord]
+role = "wg/ig facilitators (synced)"

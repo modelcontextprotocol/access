@@ -1,0 +1,5 @@
+# See AUTH_IG for Discord role
+description = "Auth Maintainers"
+
+[github]
+team = "auth-maintainers"

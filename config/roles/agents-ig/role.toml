@@ -1,0 +1,7 @@
+description = "Agents Interest Group"
+
+[github]
+team = "agents-ig"
+
+[discord]
+role = "agents interest group (synced)"

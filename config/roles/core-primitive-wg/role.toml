@@ -1,0 +1,10 @@
+description = "Core Primitive Working Group"
+
+[github]
+team = "core-primitive-wg"
+children = [
+  "core-primitives-wg-leads",
+]
+
+[discord]
+role = "core primitive working group (synced)"

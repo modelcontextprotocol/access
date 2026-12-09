@@ -1,0 +1,7 @@
+# Google only
+description = "Catch-all email group"
+
+[google]
+group = "catch-all"
+isEmailGroup = true
+allowExternalMembers = true
