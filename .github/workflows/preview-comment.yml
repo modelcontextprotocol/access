@@ -1,0 +1,174 @@
+name: Preview comment
+
+# The publisher comes from the default branch, never the PR. Its only write
+# permission is posting PR comments. It never checks out or executes PR code.
+on:
+  workflow_run:
+    workflows: [PR Preview]
+    types: [completed]
+
+concurrency:
+  group: mock-preview-comment-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify workflow and locate bounded artifact
+        id: artifact
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const { data: workflow } = await github.rest.actions.getWorkflow({
+              ...context.repo, workflow_id: 'pr-preview.yml',
+            });
+            if (run.workflow_id !== workflow.id) throw new Error('Unexpected workflow');
+            if (run.conclusion !== 'success') return;
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...context.repo, run_id: run.id, per_page: 100,
+            });
+            const matches = artifacts.filter(a => a.name === 'preview-summary-' + run.run_attempt);
+            const artifact = matches[0];
+            if (matches.length === 1 && !artifact.expired &&
+                artifact.size_in_bytes > 0 && artifact.size_in_bytes <= 16384) {
+              core.setOutput('id', String(artifact.id));
+            }
+
+      - name: Download and read only bounded JSON
+        if: steps.artifact.outputs.id != ''
+        id: download
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.artifact.outputs.id }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          mkdir -p "$RUNNER_TEMP/preview-report"
+          curl --fail --silent --show-error --location --max-filesize 16384 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" \
+            -o "$RUNNER_TEMP/preview-report/report.zip"
+          python3 - <<'PY'
+          import os, pathlib, zipfile
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'preview-report'
+          with zipfile.ZipFile(root / 'report.zip') as archive:
+              entries = archive.infolist()
+              if len(entries) != 1 or entries[0].filename != 'summary.json' or entries[0].file_size > 4096:
+                  raise ValueError('Invalid artifact')
+              with archive.open(entries[0]) as source:
+                  data = source.read(4097)
+              if len(data) > 4096:
+                  raise ValueError('Oversized summary')
+              (root / 'summary.json').write_bytes(data)
+          PY
+
+      - name: Publish or invalidate preview comment
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          SUMMARY_PATH: ${{ runner.temp }}/preview-report/summary.json
+          DOWNLOAD_OUTCOME: ${{ steps.download.outcome }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const run = context.payload.workflow_run;
+            const repo = context.repo;
+            if (!run.head_repository || !run.head_branch) return;
+            const { data: latest } = await github.rest.actions.getWorkflowRun({ ...repo, run_id: run.id });
+            if (latest.run_attempt !== run.run_attempt) return;
+
+            // workflow_run.pull_requests may be empty for forks. Resolve the PR
+            // through GitHub, not through untrusted artifact metadata.
+            const candidates = await github.paginate(github.rest.pulls.list, {
+              ...repo, state: 'open', base: 'main',
+              head: run.head_repository.owner.login + ':' + run.head_branch,
+              per_page: 100,
+            });
+            const matching = candidates.filter(pr =>
+              pr.head.repo?.id === run.head_repository.id &&
+              pr.head.sha === run.head_sha
+            );
+            if (matching.length !== 1) { core.notice('No unique open PR for run head'); return; }
+            const pr = matching[0];
+
+            let counts;
+            if (run.conclusion === 'success' && process.env.DOWNLOAD_OUTCOME === 'success') {
+              try {
+                // Artifact data is untrusted. Only bounded integers and exact
+                // commit hashes may enter the generated Markdown; no raw text.
+                const stat = fs.lstatSync(process.env.SUMMARY_PATH);
+                if (!stat.isFile() || stat.size > 4096) throw new Error('Invalid report size');
+                const data = JSON.parse(fs.readFileSync(process.env.SUMMARY_PATH, 'utf8'));
+                const keys = ['baseCount', 'proposedCount', 'added', 'removed', 'changed'];
+                if (!keys.every(key => Number.isSafeInteger(data[key]) &&
+                    data[key] >= 0 && data[key] <= 1000000)) {
+                  throw new Error('Invalid counts');
+                }
+                if (data.headSha !== pr.head.sha || data.baseSha !== pr.base.sha ||
+                    !pr.merge_commit_sha || data.mergeSha !== pr.merge_commit_sha ||
+                    typeof data.review !== 'boolean' ||
+                    data.baseCount - data.removed + data.added !== data.proposedCount ||
+                    data.removed + data.changed > data.baseCount ||
+                    data.added + data.changed > data.proposedCount) {
+                  throw new Error('Stale or inconsistent report');
+                }
+                counts = data;
+              } catch {
+                core.warning('Preview report missing, stale or invalid');
+              }
+            }
+            const marker = '<!-- mcp-access-mock-preview -->';
+            const body = [
+              marker,
+              '<!-- preview-run:' + run.id + ':' + run.run_attempt + ' -->',
+              '## Mock PR preview',
+              '',
+              'Head: `' + pr.head.sha + '`',
+              'Base: `' + pr.base.sha + '`',
+              ...(counts?.review ? ['**Program/configuration/dependency or preview tooling changes require separate review.**'] : []),
+              '',
+              ...(counts ? [
+                '| Base graph entries | Proposed graph entries | Added | Removed | Changed |',
+                '| ---: | ---: | ---: | ---: | ---: |',
+                '| ' + [counts.baseCount, counts.proposedCount, counts.added,
+                  counts.removed, counts.changed].join(' | ') + ' |',
+              ] : ['No current successful graph comparison is available.']),
+              '',
+              '[View the workflow summary and resource changes](' + run.html_url + ').',
+              '',
+              'Advisory, PR-controlled comparison of the listed revisions; not a live-state preview or authorization check. Check the current head and base before relying on it.',
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...repo, issue_number: pr.number, per_page: 100,
+            });
+            const previous = comments.find(c => c.user.login === 'github-actions[bot]' &&
+              c.body?.startsWith(marker));
+            const newer = previous?.body.match(/<!-- preview-run:(\d+):(\d+) -->/);
+            if (newer && (Number(newer[1]) > run.id ||
+                (Number(newer[1]) === run.id && Number(newer[2]) > run.run_attempt))) return;
+            // Recheck the head and base just before writing so an old result
+            // does not replace a result for the current candidate.
+            const { data: current } = await github.rest.pulls.get({
+              ...repo, pull_number: pr.number,
+            });
+            if (current.state !== 'open' || current.head.sha !== pr.head.sha ||
+                current.base.sha !== pr.base.sha || current.merge_commit_sha !== pr.merge_commit_sha) return;
+            if (previous) {
+              await github.rest.issues.updateComment({
+                ...repo, comment_id: previous.id, body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                ...repo, issue_number: pr.number, body,
+              });
+            }

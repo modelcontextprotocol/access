@@ -269,6 +269,33 @@ You need the [Pulumi CLI](https://www.pulumi.com/docs/iac/download-install/), th
 
 A refresh isn't read-only. `make refresh` and `pulumi preview --refresh` can change Discord roles and move Google Workspace accounts.
 
+### Credential-free PR preview
+
+The [PR Preview workflow](.github/workflows/pr-preview.yml) runs the actual Pulumi program
+using SDK mocks, each revision's non-secret production configuration, and fake credentials.
+Dependency installation runs in separate networked containers without Actions tokens; graph
+recording and comparison run offline.
+It compares the desired resources from the base commit and proposed merge commit and publishes
+the difference in the job summary. A separate [comment workflow](.github/workflows/preview-comment.yml)
+from the default branch posts bounded summary counts to the PR without executing proposed code.
+Neither workflow uses production state or provider credentials. Fork PRs are supported.
+
+The graph is advisory: it captures resource registrations, resolved inputs, effective providers,
+parent and alias metadata, dependency information and stack outputs, not provider behavior or live
+drift. The base evaluator is used once available on main; bootstrap uses the proposed evaluator.
+Dynamic provider implementation changes are excluded from graph counts, and program, stack config,
+dependency and evaluator changes are flagged for separate review. A malicious PR can fabricate
+results; this is not an authorization check. Comments describe specific revisions and can become
+stale when main advances. Discord role ID lists are compared as sets.
+
+To compare local snapshots, run `node scripts/resource-graph.cjs /tmp/graph.json` after installing
+dependencies in each checkout, using the same recorder for both. Run
+`node scripts/resource-graph-diff.cjs BASE.json PROPOSED.json --expect-no-changes` for a migration
+that must preserve the desired graph. Do not supply real credentials.
+
+The existing live preview and deployment workflows are unchanged. No preview or production
+secrets need to be added for the credential-free preview.
+
 ### Environments and secrets
 
 Secrets belong to a GitHub environment (**Settings > Environments**). Don't store them at repository level, where every branch can read them.
