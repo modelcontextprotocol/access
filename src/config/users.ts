@@ -441,6 +441,11 @@ export const MEMBERS: readonly Member[] = [
     memberOf: [ROLE_IDS.PHP_SDK],
   },
   {
+    github: 'fbauer33',
+    githubUserId: 295944961,
+    memberOf: [ROLE_IDS.MCP_APPS_WG],
+  },
+  {
     github: 'felixrieseberg',
     githubUserId: 1426799,
     memberOf: [ROLE_IDS.MCPB_MAINTAINERS],
