@@ -12,13 +12,13 @@ Proposal for discussion; no changes to existing access or governance are made by
 
 ![Target architecture: users, roles, resources and owners in TOML; protected TypeScript and Pulumi manage infrastructure.](target-architecture.svg)
 
-| Concept | Purpose |
-| --- | --- |
-| User | Verified identity across providers |
-| Role | Direct user membership and provider-specific configuration |
-| Resource | Infrastructure settings and access grants |
-| Owner | Existing user or role eligible to approve changes |
-| Policy | Protected rules defining allowed operations and approval requirements |
+| Concept  | Purpose                                                               |
+| -------- | --------------------------------------------------------------------- |
+| User     | Verified identity across providers                                    |
+| Role     | Direct user membership and provider-specific configuration            |
+| Resource | Infrastructure settings and access grants                             |
+| Owner    | Existing user or role eligible to approve changes                     |
+| Policy   | Protected rules defining allowed operations and approval requirements |
 
 Ownership does not itself grant membership or infrastructure permissions.
 
@@ -145,16 +145,16 @@ path = "/docs" # Publish this directory from the selected branch.
 
 Each resource type exposes a small, typed allowlist of the settings supported by our Pulumi implementation, not the entire provider API. Reuse the existing `RepositorySettings` interface and adapter in [src/config/repoAccess.ts](../../../src/config/repoAccess.ts) and [src/github.ts](../../../src/github.ts).
 
-| TOML | Existing Pulumi mapping |
-| --- | --- |
-| Directory name | `github.Repository.name` and existing logical resource names |
-| `description` | `description` (required) |
-| `visibility` | `visibility` (defaults to public; policy restricts changes) |
-| `homepage` | `homepageUrl` |
-| `topics` | `topics` |
-| `template` | `template.repository` (creation only; organisation fixed) |
-| `access.toml` | `github.RepositoryCollaborators` (resolve role IDs to team IDs and user IDs to GitHub usernames) |
-| `owners.toml` | Access authorisation only; not a Pulumi provider argument |
+| TOML           | Existing Pulumi mapping                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| Directory name | `github.Repository.name` and existing logical resource names                                     |
+| `description`  | `description` (required)                                                                         |
+| `visibility`   | `visibility` (defaults to public; policy restricts changes)                                      |
+| `homepage`     | `homepageUrl`                                                                                    |
+| `topics`       | `topics`                                                                                         |
+| `template`     | `template.repository` (creation only; organisation fixed)                                        |
+| `access.toml`  | `github.RepositoryCollaborators` (resolve role IDs to team IDs and user IDs to GitHub usernames) |
+| `owners.toml`  | Access authorisation only; not a Pulumi provider argument                                        |
 
 `pages` above is a proposed addition: add explicit Pulumi support, a typed schema and policy before exposing it. It can be set at creation or later, subject to source availability; omission must not silently disable an existing site.
 
@@ -220,16 +220,16 @@ An existing lead may approve changes to an owned role or resource if policy allo
 
 ![Ownership defines eligible approvers; policies define permitted operations; the authorisation engine evaluates both.](ownership-and-policies.svg)
 
-| What changes? | Who can manage it? |
-| --- | --- |
-| User identities | Verified onboarding / identity admins |
-| Role definitions | Central maintainers |
-| Ordinary role membership | Role owners, within policy |
-| New experimental / extension repositories | Eligible facilitators or maintainers under creation policy |
-| Existing resources and Pages | Resource owners, within policy |
+| What changes?                                  | Who can manage it?                                                |
+| ---------------------------------------------- | ----------------------------------------------------------------- |
+| User identities                                | Verified onboarding / identity admins                             |
+| Role definitions                               | Central maintainers                                               |
+| Ordinary role membership                       | Role owners, within policy                                        |
+| New experimental / extension repositories      | Eligible facilitators or maintainers under creation policy        |
+| Existing resources and Pages                   | Resource owners, within policy                                    |
 | Package publishing access / trusted publishers | Package owners and designated publishing approvers, within policy |
-| Ownership and administrative authority | Central maintainers |
-| Schemas, policies, workflows, defaults | Protected TypeScript / central review |
+| Ownership and administrative authority         | Central maintainers                                               |
+| Schemas, policies, workflows, defaults         | Protected TypeScript / central review                             |
 
 Policies should maximise delegation where it is safe, without allowing contributors to change their own guardrails.
 
@@ -252,21 +252,21 @@ allOf(
 
 **Proposed approval requirements** (for review, not new governance rules):
 
-| Operation | Requirement |
-| --- | --- |
-| Explicitly permitted low-risk changes | Automatic authorisation |
-| Ordinary membership | One eligible role owner |
-| Compliant experimental repository creation | Eligible facilitator approval; validated namespace, initial grants and owners |
-| Other repository creation / official designation | Applicable project and governance policy |
-| Routine resource access/settings | Resource owner, within limits |
-| GitHub Pages creation or update | Resource owner, within approved publishing constraints |
-| Package publishing access | Package owner plus designated publishing approval where required |
-| Trusted publisher or release workflow changes | Elevated approval; verify repository/workflow binding |
-| Resource retirement, transfer or destructive changes | Explicit central approval; no implicit destruction |
-| Privileged identity or repository admin grant | Two Core Maintainers |
-| Team hierarchy or ownership changes | Central approval; evaluate affected descendants and administrative authority |
-| Organisation-wide security changes | Core and Lead approval |
-| Formal governance decisions | Applicable consensus policy |
+| Operation                                            | Requirement                                                                   |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Explicitly permitted low-risk changes                | Automatic authorisation                                                       |
+| Ordinary membership                                  | One eligible role owner                                                       |
+| Compliant experimental repository creation           | Eligible facilitator approval; validated namespace, initial grants and owners |
+| Other repository creation / official designation     | Applicable project and governance policy                                      |
+| Routine resource access/settings                     | Resource owner, within limits                                                 |
+| GitHub Pages creation or update                      | Resource owner, within approved publishing constraints                        |
+| Package publishing access                            | Package owner plus designated publishing approval where required              |
+| Trusted publisher or release workflow changes        | Elevated approval; verify repository/workflow binding                         |
+| Resource retirement, transfer or destructive changes | Explicit central approval; no implicit destruction                            |
+| Privileged identity or repository admin grant        | Two Core Maintainers                                                          |
+| Team hierarchy or ownership changes                  | Central approval; evaluate affected descendants and administrative authority  |
+| Organisation-wide security changes                   | Core and Lead approval                                                        |
+| Formal governance decisions                          | Applicable consensus policy                                                   |
 
 Support role-specific minimum approvals, combined requirements, and majority, supermajority or unanimity when applicable. Define the electorate, denominator and whether one person can satisfy multiple requirements. Mandatory security defaults apply regardless of approver; unknown operations fail closed.
 
@@ -305,16 +305,16 @@ The mock preview is advisory: it compares desired resources, not live state or r
 
 Use a trusted required GitHub check. Evaluate the proposed change against protected base configuration and code, including effective access and administrative authority. Apply automated changes only from protected main. For manual-only providers, track execution and verification separately from authorisation.
 
-| Guardrail | Enforcement |
-| --- | --- |
-| No privilege escalation | Evaluate indirect access and changes to owner-bearing roles; no self-approval or newly appointed owners approving their own change. |
-| Trusted identity | Verified numeric GitHub IDs mapped to stable people; multiple accounts cannot supply multiple approvals. |
-| Valid approval evidence | Reject withdrawn, conflicting or stale reviews; bind evidence to the candidate or verified semantic change. Revalidate the final merge candidate and changes to the base. |
-| Protected execution | Untrusted PR code never receives production credentials or state. Policies, schemas, dependencies and workflows cannot be replaced by the PR they authorise. |
-| Safe infrastructure lifecycle | Never implicitly adopt, rename, transfer, archive or delete resources; preserve Pulumi identities and lifecycle options. |
-| Creation authority | Evaluate the requester, approvers, namespace, initial ownership and grants against trusted base policy. |
-| Publishing boundaries | Validate Pages sources, visibility, domains and trusted publisher bindings; protect release and deployment permissions. |
-| Central safeguards | Required checks, separate central review for protected code, merge controls and audited, narrowly restricted emergency bypass. |
+| Guardrail                     | Enforcement                                                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No privilege escalation       | Evaluate indirect access and changes to owner-bearing roles; no self-approval or newly appointed owners approving their own change.                                       |
+| Trusted identity              | Verified numeric GitHub IDs mapped to stable people; multiple accounts cannot supply multiple approvals.                                                                  |
+| Valid approval evidence       | Reject withdrawn, conflicting or stale reviews; bind evidence to the candidate or verified semantic change. Revalidate the final merge candidate and changes to the base. |
+| Protected execution           | Untrusted PR code never receives production credentials or state. Policies, schemas, dependencies and workflows cannot be replaced by the PR they authorise.              |
+| Safe infrastructure lifecycle | Never implicitly adopt, rename, transfer, archive or delete resources; preserve Pulumi identities and lifecycle options.                                                  |
+| Creation authority            | Evaluate the requester, approvers, namespace, initial ownership and grants against trusted base policy.                                                                   |
+| Publishing boundaries         | Validate Pages sources, visibility, domains and trusted publisher bindings; protect release and deployment permissions.                                                   |
+| Central safeguards            | Required checks, separate central review for protected code, merge controls and audited, narrowly restricted emergency bypass.                                            |
 
 Repository protection and any required GitHub App permissions must be configured before delegation is enabled.
 
@@ -341,16 +341,16 @@ Verify structured evidence (electorate, mechanism, affirmative count, threshold,
 
 Ship small, independently reviewable PRs. Preserve existing access and approval requirements through the migrations; enable delegation only after the trusted enforcement gate is ready.
 
-| Step | Deliverable | Depends on | Status |
-| --- | --- | --- | --- |
-| 1 | [Credential-free previews](#1-credential-free-previews) | — | [#292](https://github.com/modelcontextprotocol/access/pull/292) · merged |
-| 2 | [Users and roles in TOML](#2-users-and-roles-in-toml) | 1 for migration preview | [#297](https://github.com/modelcontextprotocol/access/pull/297) · foundation; [#291](https://github.com/modelcontextprotocol/access/pull/291) · draft migration |
-| 3 | [GitHub repositories in TOML](#3-github-repositories-in-toml) | 2 | Planned |
-| 4 | [Effective access](#4-effective-access) | 2, 3 | Planned |
-| 5 | [Ownership and policies](#5-ownership-and-policies) | 4 | Planned |
-| 6 | [Secure self-service](#6-secure-self-service) | 5 | Planned |
-| 7 | [Additional resource types](#7-additional-resource-types) | 6 for delegated rollout | Planned |
-| 8 | [Optional consensus integration](#8-optional-consensus-integration) | 6 | Optional |
+| Step | Deliverable                                                         | Depends on              | Status                                                                                                                                                          |
+| ---- | ------------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | [Credential-free previews](#1-credential-free-previews)             | —                       | [#292](https://github.com/modelcontextprotocol/access/pull/292) · merged                                                                                        |
+| 2    | [Users and roles in TOML](#2-users-and-roles-in-toml)               | 1 for migration preview | [#297](https://github.com/modelcontextprotocol/access/pull/297) · foundation; [#291](https://github.com/modelcontextprotocol/access/pull/291) · draft migration |
+| 3    | [GitHub repositories in TOML](#3-github-repositories-in-toml)       | 2                       | Planned                                                                                                                                                         |
+| 4    | [Effective access](#4-effective-access)                             | 2, 3                    | Planned                                                                                                                                                         |
+| 5    | [Ownership and policies](#5-ownership-and-policies)                 | 4                       | Planned                                                                                                                                                         |
+| 6    | [Secure self-service](#6-secure-self-service)                       | 5                       | Planned                                                                                                                                                         |
+| 7    | [Additional resource types](#7-additional-resource-types)           | 6 for delegated rollout | Planned                                                                                                                                                         |
+| 8    | [Optional consensus integration](#8-optional-consensus-integration) | 6                       | Optional                                                                                                                                                        |
 
 **First usable release: step 6.** Authorised contributors can create compliant experimental repositories, assign initial ownership and access, manage existing repositories and role membership. Pages, package publishing requests and other provider resources follow as individually scoped extensions. Consensus is not a dependency for any routine self-service operation.
 
@@ -398,11 +398,11 @@ Split the work into three independently reviewable changes: [#297](https://githu
 
 Add each capability as a separate PR using the same typed schema, policy and effective-access pattern:
 
-| Capability | Deliverable |
-| --- | --- |
-| GitHub Pages | Implement protected Pulumi support first; expose supported source/settings only, with publishing safeguards. |
-| npm / PyPI | Migrate declared publishing access, preserve baseline maintainers, validate trusted publisher bindings and track manual execution and drift verification separately. |
-| Discord / Workspace / Cloudflare | Expose selected existing managed resources and settings, one provider at a time; preserve existing security defaults and direct-only access semantics. |
+| Capability                       | Deliverable                                                                                                                                                          |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub Pages                     | Implement protected Pulumi support first; expose supported source/settings only, with publishing safeguards.                                                         |
+| npm / PyPI                       | Migrate declared publishing access, preserve baseline maintainers, validate trusted publisher bindings and track manual execution and drift verification separately. |
+| Discord / Workspace / Cloudflare | Expose selected existing managed resources and settings, one provider at a time; preserve existing security defaults and direct-only access semantics.               |
 
 - **Done when (per capability):** existing state is preserved, supported creation and management operations have tests and policy coverage, and the trusted check authorises only explicitly supported changes. Manual-only operations never report provisioning success on merge alone.
 
