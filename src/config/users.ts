@@ -441,6 +441,11 @@ export const MEMBERS: readonly Member[] = [
     memberOf: [ROLE_IDS.PHP_SDK],
   },
   {
+    github: 'fbauer33',
+    githubUserId: 295944961,
+    memberOf: [ROLE_IDS.MCP_APPS_WG],
+  },
+  {
     github: 'felixrieseberg',
     githubUserId: 1426799,
     memberOf: [ROLE_IDS.MCPB_MAINTAINERS],
@@ -970,6 +975,7 @@ export const MEMBERS: readonly Member[] = [
     googleEmailPrefix: 'ochafik',
     existingGWSUser: true,
     memberOf: [
+      ROLE_IDS.ACCESS_MAINTAINERS,
       ROLE_IDS.WORKSPACE_SSO,
       ROLE_IDS.FILE_UPLOADS_WG,
       ROLE_IDS.MCP_APPS_WG,
