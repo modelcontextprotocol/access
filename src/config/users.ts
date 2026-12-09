@@ -105,6 +105,10 @@ export const MEMBERS: readonly Member[] = [
     memberOf: [ROLE_IDS.RUST_SDK],
   },
   {
+    github: 'benbrandt',
+    memberOf: [ROLE_IDS.CLIENT_IMPLEMENTOR_IG],
+  },
+  {
     github: 'BobDickinson',
     githubUserId: 51585,
     email: 'bob.dickinson@gmail.com',
@@ -476,10 +480,18 @@ export const MEMBERS: readonly Member[] = [
     memberOf: [ROLE_IDS.GO_SDK],
   },
   {
+    github: 'formulahendry',
+    memberOf: [ROLE_IDS.CLIENT_IMPLEMENTOR_IG],
+  },
+  {
     github: 'gocamille',
     githubUserId: 1258853,
     discord: '259396562625495040',
     memberOf: [ROLE_IDS.RUST_SDK],
+  },
+  {
+    github: 'gpeal',
+    memberOf: [ROLE_IDS.CLIENT_IMPLEMENTOR_IG],
   },
   {
     github: 'guglielmo-san',
@@ -1357,6 +1369,10 @@ export const MEMBERS: readonly Member[] = [
     githubUserId: 291887306,
     discord: '1516121882297106487',
     memberOf: [ROLE_IDS.RUST_SDK, ROLE_IDS.TASKS_EVENTS_WG, ROLE_IDS.FILE_UPLOADS_WG],
+  },
+  {
+    github: 'TylerLeonhardt',
+    memberOf: [ROLE_IDS.CLIENT_IMPLEMENTOR_IG],
   },
   {
     github: 'tzolov',
