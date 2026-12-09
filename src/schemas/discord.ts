@@ -31,12 +31,9 @@ const channelFields = {
   nsfw: z.boolean().optional(),
   position: z.number().int().nonnegative().optional(),
   rateLimitPerUser: z.number().int().min(0).max(21600).optional(),
-  defaultAutoArchiveDuration: z.union([
-    z.literal(60),
-    z.literal(1440),
-    z.literal(4320),
-    z.literal(10080),
-  ]).optional(),
+  defaultAutoArchiveDuration: z
+    .union([z.literal(60), z.literal(1440), z.literal(4320), z.literal(10080)])
+    .optional(),
   defaultThreadRateLimitPerUser: z.number().int().min(0).max(21600).optional(),
   permissionOverwrites: z.array(discordOverwriteSchema).optional(),
   requireTag: z.boolean().optional(),

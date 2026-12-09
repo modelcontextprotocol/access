@@ -22,9 +22,7 @@ export const userSchema = z.strictObject({
 
 export const roleSchema = z.strictObject({
   description: nonempty,
-  github: z
-    .strictObject({ team: nonempty, children: z.array(roleIdSchema).optional() })
-    .optional(),
+  github: z.strictObject({ team: nonempty, children: z.array(roleIdSchema).optional() }).optional(),
   discord: z
     .strictObject({
       role: nonempty,

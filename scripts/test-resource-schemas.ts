@@ -13,11 +13,7 @@ import {
   repositoryAccessSchema,
   repositorySettingsSchema,
 } from '../src/schemas/github';
-import {
-  npmPackageSchema,
-  packageAccessSchema,
-  pypiProjectSchema,
-} from '../src/schemas/registry';
+import { npmPackageSchema, packageAccessSchema, pypiProjectSchema } from '../src/schemas/registry';
 
 test('schemas accept the existing provider configuration', () => {
   for (const repo of REPOSITORY_ACCESS) {
@@ -45,7 +41,10 @@ test('schemas reject arbitrary provider arguments and unimplemented features', (
     repositorySettingsSchema.safeParse({ description: 'Example', archiveOnDestroy: false }).success,
     false
   );
-  assert.equal(repositorySettingsSchema.safeParse({ description: 'Example', pages: {} }).success, false);
+  assert.equal(
+    repositorySettingsSchema.safeParse({ description: 'Example', pages: {} }).success,
+    false
+  );
   assert.equal(discordChannelSchema.safeParse({ type: 'voice', name: 'example' }).success, false);
   assert.equal(
     discordChannelSchema.safeParse({

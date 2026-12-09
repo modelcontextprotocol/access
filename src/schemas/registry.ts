@@ -16,7 +16,10 @@ export const npmPackageSchema = z.strictObject({
 export const pypiProjectSchema = z.strictObject({
   project: nonempty,
   accounts: z.array(nonempty),
-  repository: z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/).optional(),
+  repository: z
+    .string()
+    .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)
+    .optional(),
   notes: z.string().max(4096).optional(),
 });
 
