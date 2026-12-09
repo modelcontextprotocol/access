@@ -2,7 +2,7 @@
 
 Let maintainers, working group leads and other authorised contributors **create and manage the infrastructure they are responsible for** through GitHub PRs, without waiting for a central administrator for every change. This includes membership, new experimental and extension repositories, GitHub Pages, package publishing access, and ongoing resource management.
 
-**YAML describes desired state. Protected TypeScript decides what is allowed. Pulumi applies authorised changes where supported; registry changes that require manual execution follow an approved runbook.** Formal voting is optional and only used where governance requires consensus.
+**TOML describes desired state. Protected TypeScript decides what is allowed. Pulumi applies authorised changes where supported; registry changes that require manual execution follow an approved runbook.** Formal voting is optional and only used where governance requires consensus.
 
 The aim is self-service across the resource lifecycle: request → create → delegate ownership → manage → retire, with approvals appropriate to the operation and its risk.
 
@@ -10,7 +10,7 @@ Proposal for discussion; no changes to existing access or governance are made by
 
 ## 1. Target architecture
 
-![Target architecture: users, roles, resources and owners in YAML; protected TypeScript and Pulumi manage infrastructure.](target-architecture.svg)
+![Target architecture: users, roles, resources and owners in TOML; protected TypeScript and Pulumi manage infrastructure.](target-architecture.svg)
 
 | Concept | Purpose |
 | --- | --- |
@@ -28,23 +28,23 @@ Most contributors only need to edit files under `config/`.
 
 ```text
 access/
-├── config/                          # Declarative YAML
+├── config/                          # Declarative TOML
 │   ├── users/
-│   │   └── example-user.yaml
+│   │   └── example-user.toml
 │   ├── roles/
 │   │   ├── infrastructure-wg/
-│   │   │   ├── role.yaml
-│   │   │   ├── members.yaml
-│   │   │   └── owners.yaml
+│   │   │   ├── role.toml
+│   │   │   ├── members.toml
+│   │   │   └── owners.toml
 │   │   ├── working-groups/           # Declares GitHub child teams
 │   │   ├── infrastructure-wg-leads/
 │   │   └── …
 │   └── resources/
 │       ├── github/repositories/
 │       │   └── experimental-ext-example/
-│       │       ├── resource.yaml
-│       │       ├── access.yaml
-│       │       └── owners.yaml
+│       │       ├── resource.toml
+│       │       ├── access.toml
+│       │       └── owners.toml
 │       ├── discord/channels/
 │       ├── google/groups/
 │       ├── cloudflare/applications/
@@ -70,50 +70,55 @@ Illustrative target structure; start with GitHub repository creation and managem
 
 One stable identifier per user; provider identities can change without renaming the file.
 
-`config/users/example-user.yaml`
+`config/users/example-user.toml`
 
-```yaml
-github: example-user # GitHub login; may change
-githubUserId: 12345678 # Stable GitHub identity for verification
-discord: "123456789012345678" # Discord user ID, kept as a string
-firstName: Example # Profile information for Workspace provisioning
-lastName: User
+```toml
+github = "example-user" # GitHub login; may change
+githubUserId = 12345678 # Stable GitHub identity for verification
+discord = "123456789012345678" # Discord user ID, kept as a string
+firstName = "Example" # Profile information for Workspace provisioning
+lastName = "User"
 ```
 
 ### Roles and membership
 
 Keep provider-specific role definitions. Declare GitHub child teams only in the parent role.
 
-`config/roles/infrastructure-wg/role.yaml`
+`config/roles/infrastructure-wg/role.toml`
 
-```yaml
-description: Infrastructure Working Group
-github:
-  team: infrastructure-wg # GitHub team slug
-discord:
-  role: infrastructure working group (synced) # Discord role name
+```toml
+description = "Infrastructure Working Group"
+
+[github]
+team = "infrastructure-wg" # GitHub team slug
+
+[discord]
+role = "infrastructure working group (synced)" # Discord role name
 ```
 
-`config/roles/infrastructure-wg/members.yaml`
+`config/roles/infrastructure-wg/members.toml`
 
-```yaml
+```toml
 # Direct members, referenced by their stable user file IDs.
-- example-user
+members = ["example-user"]
 ```
 
-Membership is just a list of user IDs. Define GitHub team nesting in the parent:
+Membership is just a `members` array of user IDs. Define GitHub team nesting in the parent:
 
-`config/roles/working-groups/role.yaml`
+`config/roles/working-groups/role.toml`
 
-```yaml
-description: MCP Working Groups
-github:
-  team: working-groups
-  children: # These teams inherit the parent team's GitHub repository permissions.
-    - infrastructure-wg
-    - transport-wg
-    - registry-wg
-provisionUser: true # Eligible members may opt into a Workspace account.
+```toml
+description = "MCP Working Groups"
+provisionUser = true # Eligible members may opt into a Workspace account.
+
+[github]
+team = "working-groups"
+# These teams inherit the parent team's GitHub repository permissions.
+children = [
+  "infrastructure-wg",
+  "transport-wg",
+  "registry-wg",
+]
 ```
 
 Illustrative subset of the existing hierarchy. The loader converts `github.children` into the existing internal `github.parent` relationship used by Pulumi and Workspace eligibility. There is no second source of truth. Reject missing references, multiple parents and cycles.
@@ -126,20 +131,21 @@ Preserve existing provider semantics, including Workspace provisioning eligibili
 
 A facilitator or maintainer can propose a new experimental repository, its initial permissions and its owners in one PR. The same files are used for later changes. Example target schema:
 
-`config/resources/github/repositories/experimental-ext-example/resource.yaml`
+`config/resources/github/repositories/experimental-ext-example/resource.toml`
 
-```yaml
-description: Experimental MCP extension
-topics:
-  - mcp # Repository discovery tag
-pages: # Proposed GitHub Pages support; requires a Pulumi implementation.
-  branch: main
-  path: /docs # Publish this directory from the selected branch.
+```toml
+description = "Experimental MCP extension"
+topics = ["mcp"] # Repository discovery tag
+
+# Proposed GitHub Pages support; requires a Pulumi implementation.
+[pages]
+branch = "main"
+path = "/docs" # Publish this directory from the selected branch.
 ```
 
 Each resource type exposes a small, typed allowlist of the settings supported by our Pulumi implementation, not the entire provider API. Reuse the existing `RepositorySettings` interface and adapter in [src/config/repoAccess.ts](../../../src/config/repoAccess.ts) and [src/github.ts](../../../src/github.ts).
 
-| YAML | Existing Pulumi mapping |
+| TOML | Existing Pulumi mapping |
 | --- | --- |
 | Directory name | `github.Repository.name` and existing logical resource names |
 | `description` | `description` (required) |
@@ -147,31 +153,30 @@ Each resource type exposes a small, typed allowlist of the settings supported by
 | `homepage` | `homepageUrl` |
 | `topics` | `topics` |
 | `template` | `template.repository` (creation only; organisation fixed) |
-| `access.yaml` | `github.RepositoryCollaborators` (resolve role IDs to team IDs and user IDs to GitHub usernames) |
-| `owners.yaml` | Access authorisation only; not a Pulumi provider argument |
+| `access.toml` | `github.RepositoryCollaborators` (resolve role IDs to team IDs and user IDs to GitHub usernames) |
+| `owners.toml` | Access authorisation only; not a Pulumi provider argument |
 
 `pages` above is a proposed addition: add explicit Pulumi support, a typed schema and policy before exposing it. It can be set at creation or later, subject to source availability; omission must not silently disable an existing site.
 
-Keep `REPOSITORY_DEFAULTS`, organisation security settings, provider credentials and lifecycle options in protected TypeScript. Do not allow arbitrary provider arguments, generic overrides or raw Pulumi options in YAML. Reject unknown fields. Apply the same allowlist-and-adapter pattern to each other resource type as it is implemented.
+Keep `REPOSITORY_DEFAULTS`, organisation security settings, provider credentials and lifecycle options in protected TypeScript. Do not allow arbitrary provider arguments, generic overrides or raw Pulumi options in TOML. Reject unknown fields. Apply the same allowlist-and-adapter pattern to each other resource type as it is implemented.
 
-A repository with `resource.yaml` is managed; one with only access configuration is access-only. Adoption, removal and retirement still require explicit lifecycle handling; adding or removing a file alone must not silently adopt or archive infrastructure.
+A repository with `resource.toml` is managed; one with only access configuration is access-only. Adoption, removal and retirement still require explicit lifecycle handling; adding or removing a file alone must not silently adopt or archive infrastructure.
 
-`config/resources/github/repositories/experimental-ext-example/access.yaml`
+`config/resources/github/repositories/experimental-ext-example/access.toml`
 
-```yaml
+```toml
 # Role IDs mapped to GitHub repository permission levels.
-roles:
-  infrastructure-wg: maintain # Maintain the repository without admin access.
-  moderators: maintain
-  members: triage # Manage issues and PRs without write access.
+[roles]
+infrastructure-wg = "maintain" # Maintain without admin access.
+moderators = "maintain"
+members = "triage" # Manage issues and PRs without write access.
 ```
 
-`config/resources/github/repositories/experimental-ext-example/owners.yaml`
+`config/resources/github/repositories/experimental-ext-example/owners.toml`
 
-```yaml
+```toml
 # Existing role whose members may approve resource changes under policy.
-roles:
-  - infrastructure-wg-leads
+roles = ["infrastructure-wg-leads"]
 ```
 
 The creation policy validates the namespace (e.g. `experimental-ext-*`), required settings, initial grants and eligible owners using existing authority in the trusted base. A new resource cannot authorise its own creation through its proposed owners. Once created, its approved owners can request subsequent settings, Pages and access changes within policy.
@@ -182,14 +187,16 @@ Keep security defaults, naming rules and lifecycle protections in TypeScript. Pr
 
 Use the same pattern for package resources. For example, a maintainer requests publishing access or configures trusted publishing for an experimental package:
 
-`config/resources/npm/packages/experimental-ext-example/access.yaml`
+`config/resources/npm/packages/experimental-ext-example/access.toml`
 
-```yaml
-roles:
-  infrastructure-wg: publish # Resolve members to verified npm identities.
-trustedPublisher: # Bind publishing to an approved GitHub Actions workflow.
-  repository: modelcontextprotocol/experimental-ext-example
-  workflow: .github/workflows/release.yml
+```toml
+[roles]
+infrastructure-wg = "publish" # Resolve members to verified npm identities.
+
+# Bind publishing to an approved GitHub Actions workflow.
+[trustedPublisher]
+repository = "modelcontextprotocol/experimental-ext-example"
+workflow = ".github/workflows/release.yml"
 ```
 
 The package directory identifies the package within the configured registry namespace. Resolve verified registry identities from roles and enforce centrally maintained baseline maintainers and trusted-publishing policy. Changing a publisher repository or workflow is a sensitive operation, not a routine grant.
@@ -200,12 +207,11 @@ npm and PyPI already have declared publishing access in `src/config/packageAcces
 
 The same ownership format applies to a role or a resource. List existing user IDs under `users` and/or existing role IDs under `roles`; omit unused keys. The example lead role is illustrative and must exist before it can be assigned.
 
-`config/roles/infrastructure-wg/owners.yaml`
+`config/roles/infrastructure-wg/owners.toml`
 
-```yaml
+```toml
 # Eligible approvers for this role's membership changes, subject to policy.
-roles:
-  - infrastructure-wg-leads
+roles = ["infrastructure-wg-leads"]
 ```
 
 An existing lead may approve changes to an owned role or resource if policy allows it. Owners are resolved from the trusted base, using direct role membership by default. Empty or missing ownership means central administration only.
@@ -337,9 +343,9 @@ Ship small, independently reviewable PRs. Preserve existing access and approval 
 
 | Step | Deliverable | Depends on | Status |
 | --- | --- | --- | --- |
-| 1 | [Credential-free previews](#1-credential-free-previews) | — | [#292](https://github.com/modelcontextprotocol/access/pull/292) · open |
-| 2 | [Users and roles in YAML](#2-users-and-roles-in-yaml) | 1 for migration preview | [#291](https://github.com/modelcontextprotocol/access/pull/291) · draft, revise |
-| 3 | [GitHub repositories in YAML](#3-github-repositories-in-yaml) | 2 | Planned |
+| 1 | [Credential-free previews](#1-credential-free-previews) | — | [#292](https://github.com/modelcontextprotocol/access/pull/292) · merged |
+| 2 | [Users and roles in TOML](#2-users-and-roles-in-toml) | 1 for migration preview | [#297](https://github.com/modelcontextprotocol/access/pull/297) · foundation; [#291](https://github.com/modelcontextprotocol/access/pull/291) · draft migration |
+| 3 | [GitHub repositories in TOML](#3-github-repositories-in-toml) | 2 | Planned |
 | 4 | [Effective access](#4-effective-access) | 2, 3 | Planned |
 | 5 | [Ownership and policies](#5-ownership-and-policies) | 4 | Planned |
 | 6 | [Secure self-service](#6-secure-self-service) | 5 | Planned |
@@ -356,18 +362,18 @@ Finish [#292](https://github.com/modelcontextprotocol/access/pull/292).
 - Publish bounded, revision-bound advisory results through the separate default-branch publisher, without executing PR code there.
 - **Done when:** final CI passes, additions/removals/changes are tested, repeated runs are deterministic, and fork/stale-comment behaviour is verified after merge. Existing live preview and deployment stay unchanged. This is not an authorisation gate.
 
-### 2. Users and roles in YAML
+### 2. Users and roles in TOML
 
-Revise [#291](https://github.com/modelcontextprotocol/access/pull/291) to the agreed schema.
+Split the work into three independently reviewable changes: [#297](https://github.com/modelcontextprotocol/access/pull/297) introduces standard TOML parsing and strict Zod schemas; migrate role definitions and parent-side hierarchy next, then migrate identities and memberships together. [#291](https://github.com/modelcontextprotocol/access/pull/291) remains the draft migration until the foundation lands.
 
-- One user file per stable ID; one role directory with `role.yaml` and a plain user-ID list in `members.yaml`. Discover files automatically; use Zod runtime schemas and inferred types.
+- One user file per stable ID; one role directory with `role.toml` and a `members` array of user IDs in `members.toml`. Discover files automatically; use Zod runtime schemas and inferred types.
 - Migrate GitHub hierarchy to parent-side `github.children`, deriving the existing internal parent relation. Keep Discord implications, Workspace provisioning and all existing provider semantics. Preserve `MEMBERS` and `ROLES` interfaces and intentionally separate accounts.
-- Reject invalid references, duplicate identities and memberships, multiple parents, cycles, unknown fields, duplicate YAML keys, aliases, custom tags, unsafe paths/symlinks and unexpected files; bound parser inputs.
+- Reject invalid references, duplicate identities and memberships, multiple parents, cycles, unknown fields, duplicate TOML keys, unsafe keys, non-JSON data types (dates, times, non-finite numbers and unsafe integers), unsafe paths/symlinks and unexpected files; bound parser inputs.
 - **Done when:** all identities, role definitions, direct memberships and effective inheritance match the original; no unintended resource changes in the mock preview; regression tests pass. Coordinate roster changes with #252.
 
-### 3. GitHub repositories in YAML
+### 3. GitHub repositories in TOML
 
-- Move existing repository settings and grants into `resource.yaml` and `access.yaml`. Reuse the existing typed Pulumi adapter and allowlisted settings, not arbitrary provider arguments.
+- Move existing repository settings and grants into `resource.toml` and `access.toml`. Reuse the existing typed Pulumi adapter and allowlisted settings, not arbitrary provider arguments.
 - Preserve names, permissions, defaults and lifecycle behaviour. Distinguish managed and access-only repositories, and require explicit adoption, rename, transfer or retirement operations.
 - **Done when:** existing repositories and grants are unchanged, a new compliant experimental repository can be declared and provisioned through the existing centrally approved workflow, and mock/semantic comparisons plus lifecycle review confirm no unintended replacements or archival. No new delegated authority yet.
 
@@ -378,7 +384,7 @@ Revise [#291](https://github.com/modelcontextprotocol/access/pull/291) to the ag
 
 ### 5. Ownership and policies
 
-- Add the same `owners.yaml` schema to roles and resources. Resolve existing owners and creation authority against trusted base state; distinguish ownership from provider permissions.
+- Add the same `owners.toml` schema to roles and resources. Resolve existing owners and creation authority against trusted base state; distinguish ownership from provider permissions.
 - Implement protected typed policies for creation, initial grants and ownership, subsequent membership/settings/access changes, hierarchy, privileged operations and retirement. Default deny unknown operations; allow explicitly safe automatic approvals.
 - **Done when:** policies return eligible approvers and thresholds per operation, with tests for owner-bearing roles, proposed owners, hierarchy changes and escalation. Existing approval rules remain in force.
 
