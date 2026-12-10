@@ -428,6 +428,7 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
       { team: 'core-maintainers', permission: 'admin' },
       { team: 'steering-committee', permission: 'pull' },
       { team: 'maintainers', permission: 'pull' },
+      { team: 'docs-maintainers', permission: 'push' },
     ],
   },
   {
