@@ -86,7 +86,7 @@ Organization members can't create repositories directly. Add an entry with `sett
 ```
 
 - Use lowercase names with hyphens. Extensions start with `ext-`, or `experimental-ext-` while they're experimental.
-- At least one team or person needs `admin`.
+- At least one team needs `admin`.
 - Removing the entry archives the repository. Only an organization owner can delete it.
 - An entry without `settings` manages only who has access. Before adding `settings` to an existing repository, run `pulumi import`, or the deploy fails.
 - Don't rename an entry in place, because that archives the old repository and creates a new one. [`repoAccess.ts`](src/config/repoAccess.ts) has the steps.
@@ -101,7 +101,7 @@ People get access through teams. These rules explain most of what you'll see:
 - **Working and interest groups inherit nothing from `steering-committee`.** A group has its own grants and those of its group parent.
 - **Some teams must not have a parent**, so that they can't inherit access. Comments in [`config/roles/`](config/roles/) mark them.
 - **On `servers`, grant teams one by one.** Don't give it to `steering-committee`, because that would reach every SDK team.
-- **Grants to one person** (`users` in `repoAccess.ts`) are exceptions. Prefer a team.
+- **Grant repository permissions to teams**, even for one person. For access limited to one repository, create a GitHub role with no parent or child teams and list the person in its `members.toml`. See [voting-contributors](config/roles/voting-contributors/).
 
 `npm run validate` rejects a grant that is lower than what the team already has, a `pull` or `triage` grant that repeats it, and a team listed twice. Repeating `push` or higher is allowed, because CODEOWNERS only accepts teams with their own write access.
 
@@ -121,7 +121,7 @@ The [contributor ladder](https://modelcontextprotocol.io/community/contributor-l
 
 Members need `push` on `modelcontextprotocol` because it only accepts pull requests from people with write access. Their `triage` is granted per repository, because the organization-wide triage role would also cover private ones.
 
-Some teams are outside the ladder: `security-managers`, `security-team`, `workspace-sso`, the `*-auth` and `conformance-auth` code owner teams, the `*-collaborators` teams, `auth-contributors`, `access-maintainers`, `registry-admins` and `csharp-sdk-admin`.
+Some teams are outside the ladder: `security-managers`, `security-team`, `workspace-sso`, the `*-auth` and `conformance-auth` code owner teams, the `*-collaborators` teams, `auth-contributors`, `access-maintainers`, `registry-admins`, `csharp-sdk-admin`, `conformance-admins`, `csharp-sdk-triagers`, `security-room-admins` and `voting-contributors`.
 
 ## Discord
 

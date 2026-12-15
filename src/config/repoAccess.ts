@@ -1,5 +1,5 @@
 // Repository configuration
-// Each entry lists all teams and users that should have access to a repository
+// Each entry lists all teams that should have access to a repository
 // and their permission level. There are two kinds of entries:
 //
 // - Access-only: the repository pre-dates this config. Pulumi manages only its
@@ -47,12 +47,8 @@ export interface RepositoryAccess {
    * don't cover managed entries.
    */
   settings?: RepositorySettings;
-  teams?: Array<{
+  teams: Array<{
     team: string; // Team slug
-    permission: RepositoryPermission;
-  }>;
-  users?: Array<{
-    username: string; // GitHub username
     permission: RepositoryPermission;
   }>;
 }
@@ -134,8 +130,10 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
   },
   {
     repository: 'conformance',
-    teams: [{ team: 'conformance-auth', permission: 'push' }],
-    users: [{ username: 'felixweinberger', permission: 'admin' }],
+    teams: [
+      { team: 'conformance-admins', permission: 'admin' },
+      { team: 'conformance-auth', permission: 'push' },
+    ],
   },
   {
     repository: 'modelcontextprotocol',
@@ -180,8 +178,8 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
     teams: [
       { team: 'csharp-sdk-admin', permission: 'admin' },
       { team: 'csharp-sdk', permission: 'maintain' },
+      { team: 'csharp-sdk-triagers', permission: 'triage' },
     ],
-    users: [{ username: 'PederHP', permission: 'triage' }],
   },
   {
     repository: 'go-sdk',
@@ -449,15 +447,15 @@ export const REPOSITORY_ACCESS: RepositoryAccess[] = [
   },
   {
     repository: 'security-room',
-    users: [{ username: 'maxisbey', permission: 'admin' }],
+    teams: [{ team: 'security-room-admins', permission: 'admin' }],
   },
   {
     repository: 'voting',
     teams: [
       { team: 'core-maintainers', permission: 'admin' },
       { team: 'infrastructure-wg', permission: 'admin' },
+      { team: 'voting-contributors', permission: 'push' },
     ],
-    users: [{ username: 'PederHP', permission: 'push' }],
   },
   {
     repository: 'mcp-spec-tpm',

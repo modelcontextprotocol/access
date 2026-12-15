@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { nonempty, roleIdSchema, userIdSchema } from './common';
+import { nonempty, roleIdSchema } from './common';
 
 export const repositoryPermissionSchema = z.enum(['pull', 'triage', 'push', 'maintain', 'admin']);
 
@@ -12,10 +12,9 @@ export const repositorySettingsSchema = z.strictObject({
   template: nonempty.optional(),
 });
 
-// Future access.toml: stable roster IDs, not provider-specific logins or slugs.
+// Future access.toml uses role IDs. An empty roles table explicitly grants no teams access.
 export const repositoryAccessSchema = z.strictObject({
-  roles: z.record(roleIdSchema, repositoryPermissionSchema).optional(),
-  users: z.record(userIdSchema, repositoryPermissionSchema).optional(),
+  roles: z.record(roleIdSchema, repositoryPermissionSchema),
 });
 
 export const orgRoleNameSchema = z.enum([

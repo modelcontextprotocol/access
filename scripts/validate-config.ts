@@ -46,8 +46,6 @@ let hasErrors = false;
 // Validate team references in REPOSITORY_ACCESS
 console.log('Validating team references in repoAccess.ts...');
 for (const repo of REPOSITORY_ACCESS) {
-  if (!repo.teams) continue;
-
   for (const teamRef of repo.teams) {
     if (!githubTeamNames.has(teamRef.team)) {
       console.error(
@@ -87,12 +85,9 @@ console.log('Validating repository entries in repoAccess.ts...');
       hasErrors = true;
     }
 
-    const hasAdmin =
-      (repo.teams?.some((t) => t.permission === 'admin') ?? false) ||
-      (repo.users?.some((u) => u.permission === 'admin') ?? false);
-    if (!hasAdmin) {
+    if (!repo.teams.some((t) => t.permission === 'admin')) {
       console.error(
-        `ERROR: Managed repository "${repo.repository}" grants no team or user admin permission; ` +
+        `ERROR: Managed repository "${repo.repository}" grants no team admin permission; ` +
           `a managed repository must have an admin so it is never ownerless`
       );
       hasErrors = true;

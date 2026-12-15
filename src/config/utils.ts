@@ -207,7 +207,7 @@ export function getTeamGrantErrors(
   const errors: string[] = [];
   for (const repo of repositories) {
     const granted = new Map<string, RepositoryPermission>();
-    for (const { team, permission } of repo.teams ?? []) {
+    for (const { team, permission } of repo.teams) {
       if (granted.has(team)) {
         errors.push(`Repository "${repo.repository}" grants access to team "${team}" twice`);
       }

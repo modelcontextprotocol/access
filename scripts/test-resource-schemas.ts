@@ -28,12 +28,20 @@ test('schemas accept the existing provider configuration', () => {
 
 test('owners and grants use stable identifiers and explicit permissions', () => {
   ownersSchema.parse({ roles: ['infrastructure-wg'], users: ['example'] });
-  repositoryAccessSchema.parse({ roles: { 'go-sdk': 'maintain' }, users: { example: 'triage' } });
+  repositoryAccessSchema.parse({ roles: { 'go-sdk': 'maintain' } });
   packageAccessSchema.parse({ roles: { 'go-sdk': 'publish' } });
   assert.equal(ownersSchema.safeParse({ users: ['../example'] }).success, false);
   assert.equal(ownersSchema.safeParse({ roles: ['unknown'] }).success, false);
   assert.equal(repositoryAccessSchema.safeParse({ roles: { 'go-sdk': 'owner' } }).success, false);
   assert.equal(packageAccessSchema.safeParse({ roles: { 'go-sdk': 'admin' } }).success, false);
+});
+
+test('repository grants require explicit roles and reject individual users', () => {
+  repositoryAccessSchema.parse({ roles: {} });
+  assert.equal(repositoryAccessSchema.safeParse({}).success, false);
+  const users = { example: 'triage' };
+  assert.equal(repositoryAccessSchema.safeParse({ users }).success, false);
+  assert.equal(repositoryAccessSchema.safeParse({ roles: {}, users }).success, false);
 });
 
 test('schemas reject arbitrary provider arguments and unimplemented features', () => {
