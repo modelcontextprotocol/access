@@ -21,7 +21,7 @@ repos:
         entry: npm run validate
         language: system
         pass_filenames: false
-        files: ^src/config/
+        files: ^(src/)?config/
 
       - id: prettier
         name: Prettier formatting

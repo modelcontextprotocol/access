@@ -1,0 +1,7 @@
+description = "Auth Fine-Grained Authorization Working Group"
+
+[github]
+team = "auth-wg-fine-grained-authz"
+
+[discord]
+role = "auth fine-grained authorization working group (synced)"

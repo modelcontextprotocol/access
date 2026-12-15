@@ -1,0 +1,7 @@
+description = "Official Swift SDK maintainers"
+
+[github]
+team = "swift-sdk"
+
+[discord]
+role = "swift sdk maintainers (synced)"

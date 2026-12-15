@@ -1,0 +1,8 @@
+description = "Reference servers maintainers"
+provisionUser = true
+
+[github]
+team = "reference-servers-maintainers"
+
+[discord]
+role = "reference servers maintainers (synced)"

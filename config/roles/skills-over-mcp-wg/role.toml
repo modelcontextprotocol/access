@@ -1,0 +1,10 @@
+description = "Skills Over MCP Working Group"
+
+[github]
+team = "skills-over-mcp-wg"
+children = [
+  "skills-over-mcp-wg-leads",
+]
+
+[discord]
+role = "skills over mcp working group (synced)"

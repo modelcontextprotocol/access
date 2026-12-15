@@ -1,0 +1,9 @@
+# No parent team: must not inherit typescript-sdk's admin on typescript-sdk
+description = "TypeScript SDK collaborators"
+discordImplies = [
+  "typescript-sdk",
+]
+provisionUser = true
+
+[github]
+team = "typescript-sdk-collaborators"

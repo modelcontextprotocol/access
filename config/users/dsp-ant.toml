@@ -1,0 +1,4 @@
+# Alternate account for dsp, which holds the Workspace, Discord and npm identities.
+github = "dsp-ant"
+githubUserId = 167242713
+skipGoogleUserProvisioning = true

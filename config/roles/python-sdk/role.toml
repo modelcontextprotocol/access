@@ -1,0 +1,10 @@
+description = "Official Python SDK maintainers"
+
+[github]
+team = "python-sdk"
+children = [
+  "python-sdk-auth",
+]
+
+[discord]
+role = "python sdk maintainers (synced)"

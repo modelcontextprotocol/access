@@ -1,0 +1,7 @@
+description = "SDK Working Group"
+
+[github]
+team = "sdk-wg"
+
+[discord]
+role = "sdk working group (synced)"

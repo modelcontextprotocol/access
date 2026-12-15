@@ -1,0 +1,6 @@
+# No discord role
+description = "MCPB (Model Context Protocol Bundle) maintainers"
+provisionUser = true
+
+[github]
+team = "mcpb-maintainers"

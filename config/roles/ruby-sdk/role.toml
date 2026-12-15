@@ -1,0 +1,7 @@
+description = "Official Ruby SDK maintainers"
+
+[github]
+team = "ruby-sdk"
+
+[discord]
+role = "ruby sdk maintainers (synced)"

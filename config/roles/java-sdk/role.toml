@@ -1,0 +1,7 @@
+description = "Official Java SDK maintainers"
+
+[github]
+team = "java-sdk"
+
+[discord]
+role = "java sdk maintainers (synced)"

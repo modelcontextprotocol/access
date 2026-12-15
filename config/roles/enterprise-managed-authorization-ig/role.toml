@@ -1,0 +1,5 @@
+# Discord only
+description = "Enterprise-Managed Authorization Interest Group"
+
+[discord]
+role = "enterprise-managed authorization interest group (synced)"

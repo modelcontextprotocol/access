@@ -1,0 +1,6 @@
+# The registry checks this team when an admin signs in.
+# No parent team, and must not be a parent: members of child teams would count too
+description = "Registry administrators"
+
+[github]
+team = "registry-admins"

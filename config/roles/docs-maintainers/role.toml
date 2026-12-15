@@ -1,0 +1,6 @@
+# No discord role for docs maintainers
+description = "MCP docs maintainers"
+provisionUser = true
+
+[github]
+team = "docs-maintainers"

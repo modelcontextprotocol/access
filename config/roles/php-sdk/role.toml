@@ -1,0 +1,7 @@
+description = "Official PHP SDK maintainers"
+
+[github]
+team = "php-sdk"
+
+[discord]
+role = "php sdk maintainers (synced)"

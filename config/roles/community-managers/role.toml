@@ -1,0 +1,5 @@
+# Discord only - no GitHub equivalent
+description = "Discord community managers"
+
+[discord]
+role = "community managers (synced)"

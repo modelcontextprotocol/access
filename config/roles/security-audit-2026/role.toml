@@ -1,0 +1,6 @@
+# Discord only - external auditors get no GitHub team, Google group or repo access,
+# and this role must not imply any other role
+description = "External auditors from OSTIF and X41 D-Sec for the 2026 security audit"
+
+[discord]
+role = "security audit 2026 (synced)"

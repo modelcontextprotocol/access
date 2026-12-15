@@ -1,0 +1,7 @@
+description = "Official Rust SDK maintainers"
+
+[github]
+team = "rust-sdk"
+
+[discord]
+role = "rust sdk maintainers (synced)"

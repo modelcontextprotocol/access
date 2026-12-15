@@ -1,0 +1,5 @@
+# Discord only - separate from AUTH_MAINTAINERS which is GitHub
+description = "Auth Interest Group"
+
+[discord]
+role = "auth interest group (synced)"

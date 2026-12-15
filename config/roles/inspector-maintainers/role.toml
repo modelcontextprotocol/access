@@ -1,0 +1,8 @@
+description = "MCP Inspector maintainers"
+provisionUser = true
+
+[github]
+team = "inspector-maintainers"
+
+[discord]
+role = "inspector maintainers (synced)"

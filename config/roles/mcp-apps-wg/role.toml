@@ -1,0 +1,7 @@
+description = "MCP Apps Working Group"
+
+[github]
+team = "mcp-apps-wg"
+
+[discord]
+role = "mcp apps working group (synced)"

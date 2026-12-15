@@ -1,0 +1,11 @@
+# security@ is a contact address, mainly for security tooling. Vulnerability reports go
+# through GitHub Security Advisories.
+# GitHub team grants org-wide visibility into security alerts and draft advisories
+description = "Organization security managers (security_manager org role via orgRoles.ts)"
+
+[github]
+team = "security-managers"
+
+[google]
+group = "security"
+isEmailGroup = true

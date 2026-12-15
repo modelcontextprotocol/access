@@ -1,0 +1,7 @@
+# Google only
+description = "Antitrust compliance contacts"
+
+[google]
+group = "antitrust"
+isEmailGroup = true
+allowExternalMembers = true

@@ -1,0 +1,7 @@
+description = "Official Kotlin SDK maintainers"
+
+[github]
+team = "kotlin-sdk"
+
+[discord]
+role = "kotlin sdk maintainers (synced)"

@@ -37,7 +37,7 @@ jobs:
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "head=$head" >> "$GITHUB_OUTPUT"
           echo "merge=$merge" >> "$GITHUB_OUTPUT"
-          if git diff --quiet "$base" "$merge" -- src scripts package.json package-lock.json Pulumi.yaml Pulumi.prod.yaml .github/workflows; then
+          if git diff --quiet "$base" "$merge" -- config src scripts package.json package-lock.json Pulumi.yaml Pulumi.prod.yaml .github/workflows; then
             echo "review=false" >> "$GITHUB_OUTPUT"
           else
             echo "review=true" >> "$GITHUB_OUTPUT"

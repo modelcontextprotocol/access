@@ -1,0 +1,5 @@
+# Discord only - no GitHub equivalent
+description = "Release managers"
+
+[discord]
+role = "release managers (synced)"

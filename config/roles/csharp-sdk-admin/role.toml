@@ -1,0 +1,5 @@
+# GitHub only - for repo admin access
+description = "C# SDK repository admins"
+
+[github]
+team = "csharp-sdk-admin"

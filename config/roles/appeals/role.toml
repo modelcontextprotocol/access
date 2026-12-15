@@ -1,0 +1,6 @@
+# Google only
+description = "Code of Conduct ban appeals inbox"
+
+[google]
+group = "appeals"
+isEmailGroup = true
