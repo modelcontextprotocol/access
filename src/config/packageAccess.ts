@@ -61,7 +61,7 @@ export const UNMAPPED_NPM_USERS: readonly string[] = [
 /**
  * The baseline maintainer set for org packages: the npm accounts of the core
  * publishing group (see users.ts: jspahrsummers, pcarleton, felixweinberger,
- * dsp-ant, ochafik, plus the unmapped ashwin-ant).
+ * dsp, ochafik, plus the unmapped ashwin-ant).
  */
 export const NPM_BASE_MAINTAINERS: readonly string[] = [
   'ashwin-ant',
