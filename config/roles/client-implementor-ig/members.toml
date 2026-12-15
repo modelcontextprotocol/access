@@ -1,1 +1,6 @@
-members = []
+members = [
+  "benbrandt",
+  "formulahendry",
+  "gpeal",
+  "tylerleonhardt",
+]
