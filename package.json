@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc",
     "validate": "npx ts-node scripts/validate-config.ts",
-    "test": "npx ts-node scripts/test-config.ts && npx ts-node scripts/test-workspace-sso.ts && npx ts-node scripts/test-roster-toml.ts && npx ts-node scripts/test-resource-schemas.ts",
+    "test": "npx ts-node scripts/test-config.ts && npx ts-node scripts/test-workspace-sso.ts && npx ts-node scripts/test-roster-toml.ts && npx ts-node scripts/test-resource-schemas.ts && npx ts-node scripts/test-roster-loader.ts",
     "check-github-ids": "npx ts-node scripts/check-github-ids.ts",
     "sync-team-members": "npx ts-node scripts/sync-team-members.ts",
     "check-package-drift": "npx ts-node scripts/check-package-drift.ts",
