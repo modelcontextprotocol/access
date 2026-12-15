@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc",
     "validate": "npx ts-node scripts/validate-config.ts",
-    "test": "npx ts-node scripts/test-config.ts && npx ts-node scripts/test-workspace-sso.ts",
+    "test": "npx ts-node scripts/test-config.ts && npx ts-node scripts/test-workspace-sso.ts && npx ts-node scripts/test-roster-toml.ts && npx ts-node scripts/test-resource-schemas.ts",
     "check-github-ids": "npx ts-node scripts/check-github-ids.ts",
     "sync-team-members": "npx ts-node scripts/sync-team-members.ts",
     "check-package-drift": "npx ts-node scripts/check-package-drift.ts",
@@ -20,7 +20,9 @@
     "@pulumi/github": "^6.11.0",
     "@pulumi/googleworkspace": "file:sdks/googleworkspace",
     "@pulumi/pulumi": "^3.277.0",
-    "@pulumi/random": "^4.14.0"
+    "@pulumi/random": "^4.14.0",
+    "smol-toml": "1.9.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.18.6",
