@@ -6,7 +6,7 @@ Let maintainers, working group leads and other authorised contributors **create 
 
 The aim is self-service across the resource lifecycle: request → create → delegate ownership → manage → retire, with approvals appropriate to the operation and its risk.
 
-Proposal for discussion; no changes to existing access or governance are made by this document.
+Proposal for discussion; no changes to existing access or governance are made by this document. MCP's [governance](https://modelcontextprotocol.io/community/governance), [contributor ladder](https://modelcontextprotocol.io/community/contributor-ladder) and SEPs take precedence where they differ.
 
 ## 1. Target architecture
 
@@ -225,7 +225,8 @@ An existing lead may approve changes to an owned role or resource if policy allo
 | User identities                                | Verified onboarding / identity admins                             |
 | Role definitions                               | Central maintainers                                               |
 | Ordinary role membership                       | Role owners, within policy                                        |
-| New experimental / extension repositories      | Eligible facilitators or maintainers under creation policy        |
+| New `experimental-ext-*` repositories          | Eligible facilitators or maintainers under creation policy        |
+| New `ext-*` repositories                       | Core Maintainers (SEP-2133)                                       |
 | Existing resources and Pages                   | Resource owners, within policy                                    |
 | Package publishing access / trusted publishers | Package owners and designated publishing approvers, within policy |
 | Ownership and administrative authority         | Central maintainers                                               |
@@ -244,10 +245,7 @@ minApprovals(1, roleOwners(roleId));
 minApprovals(1, authorisedFacilitators);
 
 // Higher-risk changes
-allOf(
-  minApprovals(2, CORE_MAINTAINERS),
-  minApprovals(1, LEAD_MAINTAINERS),
-);
+allOf(minApprovals(2, CORE_MAINTAINERS), minApprovals(1, LEAD_MAINTAINERS));
 ```
 
 **Proposed approval requirements** (for review, not new governance rules):
