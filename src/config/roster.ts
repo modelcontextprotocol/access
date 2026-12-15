@@ -45,6 +45,21 @@ export function buildRoleDefinitions(entries: readonly RoleEntry[]): RoleDefinit
       current = parents.get(current);
     }
   }
+  // Providers key on these names, so a copied one could give people the wrong role.
+  const names = new Map<string, RoleId>();
+  for (const { id, config } of entries) {
+    for (const [label, name] of [
+      ['GitHub team', config.github?.team],
+      ['Discord role', config.discord?.role],
+      ['Google group', config.google?.group],
+    ]) {
+      if (!name) continue;
+      const key = `${label} "${name.toLowerCase()}"`;
+      const previous = names.get(key);
+      if (previous) throw new Error(`Duplicate ${key} in roles/${previous} and roles/${id}`);
+      names.set(key, id);
+    }
+  }
   return entries.map(({ id, config, members }) => {
     const { github, ...rest } = config;
     const parent = parents.get(id);

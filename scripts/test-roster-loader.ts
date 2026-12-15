@@ -32,8 +32,9 @@ test('derives parent relations without changing direct membership', () => {
 
 test('rejects unknown children, multiple parents, cycles and duplicate roles', () => {
   assert.throws(() => buildRoleDefinitions([rootRole]));
-  assert.throws(() =>
-    buildRoleDefinitions([rootRole, childRole, { ...rootRole, id: ROLE_IDS.MEMBERS }])
+  assert.throws(
+    () => buildRoleDefinitions([rootRole, childRole, { ...rootRole, id: ROLE_IDS.MEMBERS }]),
+    /Multiple parents/
   );
   assert.throws(() =>
     buildRoleDefinitions([
@@ -44,7 +45,24 @@ test('rejects unknown children, multiple parents, cycles and duplicate roles', (
       },
     ])
   );
-  assert.throws(() => buildRoleDefinitions([childRole, childRole]));
+  assert.throws(() => buildRoleDefinitions([childRole, childRole]), /Duplicate role ID/);
+});
+
+test('rejects roles that share a GitHub team, Discord role or Google group', () => {
+  for (const [a, b] of [
+    [{ github: { team: 'A' } }, { github: { team: 'a' } }],
+    [{ discord: { role: 'A' } }, { discord: { role: 'a' } }],
+    [{ google: { group: 'A' } }, { google: { group: 'a' } }],
+  ]) {
+    assert.throws(
+      () =>
+        buildRoleDefinitions([
+          { id: ROLE_IDS.GO_SDK, config: { description: 'a', ...a }, members: [] },
+          { id: ROLE_IDS.RUST_SDK, config: { description: 'b', ...b }, members: [] },
+        ]),
+      /Duplicate/
+    );
+  }
 });
 
 test('rejects duplicate identities and unknown or repeated membership', () => {
