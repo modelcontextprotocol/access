@@ -1,4 +1,10 @@
 github = "dsp"
 githubUserId = 14013
+email = "david@modelcontextprotocol.io"
+discord = "166107790262272000"
+npm = "thedsp"
 pypi = "dsp"
-skipGoogleUserProvisioning = true
+firstName = "David"
+lastName = "Soria Parra"
+googleEmailPrefix = "david"
+existingGWSUser = true

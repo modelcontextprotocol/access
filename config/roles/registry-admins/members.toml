@@ -1,4 +1,5 @@
 members = [
+  "dsp",
   "dsp-ant",
   "localden",
   "rdimitrov",
