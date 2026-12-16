@@ -2,6 +2,9 @@ description = "Transport Working Group"
 
 [github]
 team = "transport-wg"
+children = [
+  "transport-wg-leads",
+]
 
 [discord]
 role = "transports working group (synced)"

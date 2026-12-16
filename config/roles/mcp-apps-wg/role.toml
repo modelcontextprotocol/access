@@ -2,6 +2,9 @@ description = "MCP Apps Working Group"
 
 [github]
 team = "mcp-apps-wg"
+children = [
+  "mcp-apps-wg-leads",
+]
 
 [discord]
 role = "mcp apps working group (synced)"

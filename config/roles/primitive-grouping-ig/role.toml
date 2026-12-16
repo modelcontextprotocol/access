@@ -2,6 +2,9 @@ description = "Primitive Grouping Interest Group"
 
 [github]
 team = "primitive-grouping-ig"
+children = [
+  "progressive-disclosure-wg-leads",
+]
 
 [discord]
 role = "primitive grouping interest group (synced)"

@@ -111,6 +111,10 @@ People get access through teams. These rules explain most of what you'll see:
 
 `npm run validate` rejects a grant that is lower than what the team already has, a `pull` or `triage` grant that repeats it, and a team listed twice. Repeating `push` or higher is allowed, because CODEOWNERS only accepts teams with their own write access.
 
+### Working group leads
+
+Use the [working group charters](https://modelcontextprotocol.io/community/working-groups/overview) to identify leads. A GitHub `-wg-leads` team inherits its parent's access. To record leadership without changing access, include only existing group members and check whether the leads team has any direct grants. When someone leaves a working group, remove them from the leads team too, or they will retain inherited access.
+
 ### Contributor ladder
 
 The [contributor ladder](https://modelcontextprotocol.io/community/contributor-ladder) defines project roles. Access here comes from teams, so a rank on the ladder doesn't grant anything by itself.

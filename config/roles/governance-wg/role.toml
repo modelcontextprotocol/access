@@ -2,6 +2,9 @@ description = "Governance Working Group"
 
 [github]
 team = "governance-wg"
+children = [
+  "governance-wg-leads",
+]
 
 [discord]
 role = "governance working group (synced)"

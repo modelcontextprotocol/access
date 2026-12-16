@@ -2,6 +2,9 @@ description = "Infrastructure Working Group"
 
 [github]
 team = "infrastructure-wg"
+children = [
+  "infrastructure-wg-leads",
+]
 
 [discord]
 role = "infrastructure working group (synced)"
