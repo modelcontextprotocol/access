@@ -12,7 +12,7 @@ export const repositorySettingsSchema = z.strictObject({
   template: nonempty.optional(),
 });
 
-// Future access.toml uses role IDs. An empty roles table explicitly grants no teams access.
+// An empty [roles] table explicitly declares no direct repository grants.
 export const repositoryAccessSchema = z.strictObject({
   roles: z.record(roleIdSchema, repositoryPermissionSchema),
 });
