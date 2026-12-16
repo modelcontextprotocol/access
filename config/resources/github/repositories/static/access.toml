@@ -1,0 +1,3 @@
+[roles]
+registry-maintainers = "push"
+registry-collaborators = "push"

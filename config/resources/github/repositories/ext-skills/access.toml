@@ -1,0 +1,5 @@
+[roles]
+core-maintainers = "admin"
+moderators = "push"
+skills-over-mcp-wg = "push"
+skills-over-mcp-wg-leads = "admin"

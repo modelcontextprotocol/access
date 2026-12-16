@@ -1,0 +1,6 @@
+[roles]
+lead-maintainers = "admin"
+core-maintainers = "admin"
+steering-committee = "pull"
+maintainers = "pull"
+docs-maintainers = "push"

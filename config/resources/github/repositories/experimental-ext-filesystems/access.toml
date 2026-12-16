@@ -1,0 +1,5 @@
+[roles]
+core-maintainers = "admin"
+moderators = "maintain"
+filesystems-wg = "push"
+filesystems-wg-leads = "admin"

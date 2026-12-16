@@ -23,7 +23,7 @@ new github.OrganizationSettings(
 );
 
 const roleLookup = buildRoleLookup();
-// Teams keyed by GitHub team name (matches repoAccess.ts references)
+// Teams keyed by GitHub team name (resolved from role IDs)
 const teams: Record<string, github.Team> = {};
 
 // Sort roles so parent teams are created before child teams
@@ -94,7 +94,7 @@ ORG_ROLE_ASSIGNMENTS.forEach((assignment) => {
 // The pinned @pulumi/github 6.12.1 provider predates the upstream fix that skips
 // non-direct teams (https://github.com/integrations/terraform-provider-github/pull/3571),
 // so we tell the provider to ignore these teams on every repository that does not
-// grant them directly in repoAccess.ts. Remove this workaround once we upgrade to a
+// grant them directly in access.toml. Remove this workaround once we upgrade to a
 // @pulumi/github release that includes that fix.
 const orgRoleTeamNames = [...new Set(ORG_ROLE_ASSIGNMENTS.map((a) => a.team))];
 
@@ -134,7 +134,7 @@ REPOSITORY_ACCESS.forEach((repo) => {
   const grantedTeams = new Set(repo.teams.map((t) => t.team));
   new github.RepositoryCollaborators(`repo-${repo.repository}`, {
     repository: repositoryName,
-    // Ignore org-role teams, except where repoAccess.ts grants them directly on
+    // Ignore org-role teams, except where access.toml grants them directly on
     // this repository (e.g. lead-maintainers on maintainer-docs) — those grants
     // must stay managed by Pulumi.
     ignoreTeams: orgRoleTeamNames

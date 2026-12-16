@@ -1,0 +1,5 @@
+[roles]
+core-maintainers = "admin"
+moderators = "maintain"
+mcp-apps-wg = "push"
+mcp-apps-sdk = "admin"

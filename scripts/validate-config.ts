@@ -28,80 +28,9 @@ import { getWorkspaceSsoTable } from '../src/config/workspaceSso';
 
 const roleLookup = buildRoleLookup();
 
-// Get all GitHub team names (roles that have GitHub config)
-const githubTeamNames = new Set<string>();
-// Get all role IDs (for member validation)
-const allRoleIds = new Set<RoleId>();
-
-for (const role of ROLES) {
-  allRoleIds.add(role.id);
-
-  if (role.github) {
-    githubTeamNames.add(role.github.team);
-  }
-}
-
+// The repository loader validates file layout, settings and GitHub role references.
+const allRoleIds = new Set<RoleId>(ROLES.map((role) => role.id));
 let hasErrors = false;
-
-// Validate team references in REPOSITORY_ACCESS
-console.log('Validating team references in repoAccess.ts...');
-for (const repo of REPOSITORY_ACCESS) {
-  for (const teamRef of repo.teams) {
-    if (!githubTeamNames.has(teamRef.team)) {
-      console.error(
-        `ERROR: Repository "${repo.repository}" references team "${teamRef.team}" which does not exist in roles.ts`
-      );
-      hasErrors = true;
-    }
-  }
-}
-
-// Validate repository entries in REPOSITORY_ACCESS
-console.log('Validating repository entries in repoAccess.ts...');
-{
-  const repositoryNames = new Set<string>();
-  for (const repo of REPOSITORY_ACCESS) {
-    if (repositoryNames.has(repo.repository)) {
-      console.error(`ERROR: Repository "${repo.repository}" is declared twice in repoAccess.ts`);
-      hasErrors = true;
-    }
-    repositoryNames.add(repo.repository);
-  }
-
-  // Managed repositories (entries with `settings`) are created by Pulumi, so
-  // their inputs must be valid before the deploy tries to create them.
-  for (const repo of REPOSITORY_ACCESS) {
-    if (!repo.settings) continue;
-
-    if (!/^[a-z0-9][a-z0-9._-]*$/.test(repo.repository)) {
-      console.error(
-        `ERROR: Managed repository "${repo.repository}" has an invalid name; use lowercase letters, digits, '.', '_' and '-'`
-      );
-      hasErrors = true;
-    }
-
-    if (!repo.settings.description.trim()) {
-      console.error(`ERROR: Managed repository "${repo.repository}" has an empty description`);
-      hasErrors = true;
-    }
-
-    if (!repo.teams.some((t) => t.permission === 'admin')) {
-      console.error(
-        `ERROR: Managed repository "${repo.repository}" grants no team admin permission; ` +
-          `a managed repository must have an admin so it is never ownerless`
-      );
-      hasErrors = true;
-    }
-
-    if (repo.settings.template && !repositoryNames.has(repo.settings.template)) {
-      console.error(
-        `ERROR: Managed repository "${repo.repository}" uses template "${repo.settings.template}" ` +
-          `which is not declared in repoAccess.ts; templates must be known org repositories`
-      );
-      hasErrors = true;
-    }
-  }
-}
 
 // Validate role references in MEMBERS (memberOf)
 console.log('Validating role references in users.ts...');
@@ -447,7 +376,7 @@ for (const role of ROLES) {
 }
 
 // Validate that team grants do what they say (see getTeamGrantErrors)
-console.log('Validating team grants in repoAccess.ts...');
+console.log('Validating GitHub repository grants...');
 for (const error of getTeamGrantErrors(REPOSITORY_ACCESS, ROLES, ORG_ROLE_ASSIGNMENTS)) {
   console.error(`ERROR: ${error}`);
   hasErrors = true;

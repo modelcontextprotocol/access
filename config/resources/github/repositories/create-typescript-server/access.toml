@@ -1,0 +1,3 @@
+[roles]
+typescript-sdk = "admin"
+typescript-sdk-auth = "admin"

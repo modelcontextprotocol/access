@@ -1,0 +1,4 @@
+[roles]
+core-maintainers = "admin"
+infrastructure-wg = "admin"
+voting-contributors = "push"

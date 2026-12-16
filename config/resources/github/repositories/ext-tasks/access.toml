@@ -1,0 +1,5 @@
+[roles]
+core-maintainers = "admin"
+moderators = "maintain"
+tasks-events-wg = "push"
+tasks-events-wg-leads = "admin"

@@ -1,0 +1,4 @@
+[roles]
+csharp-sdk-admin = "admin"
+csharp-sdk = "maintain"
+csharp-sdk-triagers = "triage"
