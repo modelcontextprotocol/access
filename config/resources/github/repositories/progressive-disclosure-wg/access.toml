@@ -1,0 +1,4 @@
+[roles]
+core-maintainers = "admin"
+moderators = "maintain"
+primitive-grouping-ig = "admin"

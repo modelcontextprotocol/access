@@ -1,0 +1,8 @@
+[roles]
+auth-maintainers = "push"
+core-maintainers = "admin"
+docs-maintainers = "push"
+maintainers = "push"
+members = "push"
+moderators = "maintain"
+steering-committee = "triage"

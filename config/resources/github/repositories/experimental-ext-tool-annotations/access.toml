@@ -1,0 +1,4 @@
+[roles]
+core-maintainers = "admin"
+moderators = "triage"
+tool-annotations-ig = "admin"

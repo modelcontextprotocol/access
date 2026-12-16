@@ -1,0 +1,5 @@
+[roles]
+core-maintainers = "admin"
+members = "triage"
+moderators = "maintain"
+steering-committee = "triage"

@@ -1,6 +1,6 @@
 # MCP access
 
-This repository decides who has access to what in the MCP project: GitHub, Google Workspace, Discord and Cloudflare. User identities and roles are described in TOML; other access is described in TypeScript, reviewed in pull requests, and applied with [Pulumi](https://www.pulumi.com/) when a change merges to `main`.
+This repository decides who has access to what in the MCP project: GitHub, Google Workspace, Discord and Cloudflare. User identities, roles, GitHub repository settings and repository grants are described in TOML. Other access is described in TypeScript. Each change goes through pull request review and [Pulumi](https://www.pulumi.com/) applies it when it merges to `main`.
 
 - [Where things are](#where-things-are)
 - [Make a change](#make-a-change)
@@ -14,16 +14,16 @@ This repository decides who has access to what in the MCP project: GitHub, Googl
 
 ## Where things are
 
-| To change                            | Edit                                                           |
-| ------------------------------------ | -------------------------------------------------------------- |
-| Who is in which group                | [`config/roles/`](config/roles/)                               |
-| Which groups exist                   | [`config/roles/`](config/roles/)                               |
-| Who can access a repository          | [`src/config/repoAccess.ts`](src/config/repoAccess.ts)         |
-| Organization-wide GitHub roles       | [`src/config/orgRoles.ts`](src/config/orgRoles.ts)             |
-| GitHub organization settings         | [`src/config/orgSettings.ts`](src/config/orgSettings.ts)       |
-| Discord channels                     | [`src/config/channels.ts`](src/config/channels.ts)             |
-| Who can sign in to the security room | [`src/config/accessPolicies.ts`](src/config/accessPolicies.ts) |
-| Who publishes to npm and PyPI        | [`src/config/packageAccess.ts`](src/config/packageAccess.ts)   |
+| To change                            | Edit                                                            |
+| ------------------------------------ | --------------------------------------------------------------- |
+| Who is in which group                | [`config/roles/`](config/roles/)                                |
+| Which groups exist                   | [`config/roles/`](config/roles/)                                |
+| Repository settings and access       | [Repository directories](config/resources/github/repositories/) |
+| Organization-wide GitHub roles       | [`src/config/orgRoles.ts`](src/config/orgRoles.ts)              |
+| GitHub organization settings         | [`src/config/orgSettings.ts`](src/config/orgSettings.ts)        |
+| Discord channels                     | [`src/config/channels.ts`](src/config/channels.ts)              |
+| Who can sign in to the security room | [`src/config/accessPolicies.ts`](src/config/accessPolicies.ts)  |
+| Who publishes to npm and PyPI        | [`src/config/packageAccess.ts`](src/config/packageAccess.ts)    |
 
 npm and PyPI are the exception to automatic deploys. Their expected access is recorded here, but a person applies it. See [Package publishing](#package-publishing).
 
@@ -69,28 +69,34 @@ After the deploy, enter your new address on the Google sign-in page and it sends
 
 ### Create a repository
 
-Organization members can't create repositories directly. Add an entry with `settings` to [`repoAccess.ts`](src/config/repoAccess.ts):
+Create a directory under [`config/resources/github/repositories/`](config/resources/github/repositories/). Its name is the GitHub repository name. Use lowercase names with hyphens. Experimental extensions use `experimental-ext-*`. The existing central review and approval process applies.
 
-```ts
-{
-  repository: 'ext-example',
-  settings: {
-    description: 'MCP Extension for Example. Maintained by the Example Working Group.',
-  },
-  teams: [
-    { team: 'core-maintainers', permission: 'admin' },
-    { team: 'moderators', permission: 'maintain' },
-    { team: 'example-wg', permission: 'admin' },
-  ],
-},
+For example, to propose `experimental-ext-example`, add two files in that directory.
+
+`resource.toml` tells Pulumi to create and manage the repository.
+
+```toml
+description = "Experimental MCP extension for Example."
+topics = ["mcp"]
 ```
 
-- Use lowercase names with hyphens. Extensions start with `ext-`, or `experimental-ext-` while they're experimental.
-- At least one team needs `admin`.
-- Removing the entry archives the repository. Only an organization owner can delete it.
-- An entry without `settings` manages only who has access. Before adding `settings` to an existing repository, run `pulumi import`, or the deploy fails.
-- Don't rename an entry in place, because that archives the old repository and creates a new one. [`repoAccess.ts`](src/config/repoAccess.ts) has the steps.
-- A repository that was archived by hand stays archived.
+`access.toml` lists the direct team grants. Use [role directory names](config/roles/), even when the GitHub team slug differs. For example, `registry-maintainers` resolves to the `registry-wg` team.
+
+```toml
+[roles]
+core-maintainers = "admin"
+moderators = "maintain"
+```
+
+- Choose `pull`, `triage`, `push`, `maintain` or `admin`. A managed repository needs at least one direct admin team.
+- In `resource.toml`, only `description` is required. Optional fields are `visibility` (defaults to `public`), `homepage`, `topics` and `template` (creation only, subject to the [deploy App permissions](#deploy-app)). Defaults and lifecycle settings stay in [TypeScript](src/config/repoAccess.ts).
+- Run `npm run check` and inspect the PR preview before merging.
+
+### Change access to an existing repository
+
+Edit its `access.toml`. An empty `[roles]` table explicitly grants no teams direct access. Organization roles still apply. A directory with only `access.toml` manages collaborators on an existing repository and leaves its settings alone.
+
+Keep the directory name and management mode stable. Adding `resource.toml` to an existing entry requires an explicit import. Removing it can archive a repository, and renaming a directory can revoke grants or create a replacement. Coordinate adoption, transfer, rename or retirement with the core maintainers in a separate lifecycle change. See [the Pulumi lifecycle notes](src/config/repoAccess.ts) before changing state. A repository archived by hand stays archived.
 
 ## How GitHub access works
 
@@ -333,7 +339,7 @@ The deploy signs in to GitHub as the `mcp-access-deploy` App, which is installed
 | Organization | Members                   | Read and write |
 | Organization | Custom organization roles | Read           |
 
-The App has no access to repository contents on purpose. Because of that, repositories with `settings` may show the same merge settings as changed on every deploy, and creating a repository from a `template` doesn't work.
+The App has no access to repository contents on purpose. Because of that, repositories with `resource.toml` may show the same merge settings as changed on every deploy, and creating a repository from a `template` doesn't work.
 
 **Its private key is as powerful as an organization admin.** Keep it in `production` and nowhere else. `preview` uses a separate App with only **Metadata: read** and **Custom organization roles: read**.
 

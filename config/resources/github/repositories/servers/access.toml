@@ -1,0 +1,11 @@
+# A steering-committee grant would reach every SDK team through inheritance.
+[roles]
+reference-servers-maintainers = "admin"
+auth-maintainers = "triage"
+core-maintainers = "admin"
+docs-maintainers = "triage"
+members = "triage"
+moderators = "maintain"
+registry-maintainers = "triage"
+sdk-maintainers = "triage"
+transport-wg = "triage"
