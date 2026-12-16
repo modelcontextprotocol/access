@@ -2,9 +2,6 @@ description = "Official Kotlin SDK maintainers"
 
 [github]
 team = "kotlin-sdk"
-children = [
-  "kotlin-sdk-leads",
-]
 
 [discord]
 role = "kotlin sdk maintainers (synced)"

@@ -111,11 +111,9 @@ People get access through teams. These rules explain most of what you'll see:
 
 `npm run validate` rejects a grant that is lower than what the team already has, a `pull` or `triage` grant that repeats it, and a team listed twice. Repeating `push` or higher is allowed, because CODEOWNERS only accepts teams with their own write access.
 
-### Lead teams
+### Working group leads
 
-Use the [MCP group charters](https://modelcontextprotocol.io/community/working-interest-groups) for WG leads and IG facilitators. For each language SDK, use the active [SDK maintainers](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/MAINTAINERS.md#sdk-maintainers). A repository's maintainer file can fill gaps where the MCP docs are silent.
-
-A GitHub `-leads` team inherits its parent's access. To record leadership without changing access, include only accounts that already belong to the parent, directly or through another child. Keep the original memberships and check for direct grants to the leads team. When someone leaves the group, remove them from the leads team as well or they will retain inherited access.
+Use the [working group charters](https://modelcontextprotocol.io/community/working-groups/overview) to identify leads. A GitHub `-wg-leads` team inherits its parent's access. To record leadership without changing access, include only existing group members and check whether the leads team has any direct grants. When someone leaves a working group, remove them from the leads team too, or they will retain inherited access.
 
 ### Contributor ladder
 

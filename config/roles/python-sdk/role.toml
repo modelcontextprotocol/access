@@ -4,7 +4,6 @@ description = "Official Python SDK maintainers"
 team = "python-sdk"
 children = [
   "python-sdk-auth",
-  "python-sdk-leads",
 ]
 
 [discord]

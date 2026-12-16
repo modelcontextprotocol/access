@@ -42,28 +42,19 @@ export const ROLE_IDS = {
   // ===================
   SDK_MAINTAINERS: 'sdk-maintainers',
   CSHARP_SDK: 'csharp-sdk',
-  CSHARP_SDK_LEADS: 'csharp-sdk-leads',
   CSHARP_SDK_ADMIN: 'csharp-sdk-admin',
   CSHARP_SDK_TRIAGERS: 'csharp-sdk-triagers', // GitHub only
   GO_SDK: 'go-sdk',
-  GO_SDK_LEADS: 'go-sdk-leads',
   JAVA_SDK: 'java-sdk',
-  JAVA_SDK_LEADS: 'java-sdk-leads',
   KOTLIN_SDK: 'kotlin-sdk',
-  KOTLIN_SDK_LEADS: 'kotlin-sdk-leads',
   MCP_APPS_SDK: 'mcp-apps-sdk',
   PHP_SDK: 'php-sdk',
-  PHP_SDK_LEADS: 'php-sdk-leads',
   PYTHON_SDK: 'python-sdk',
-  PYTHON_SDK_LEADS: 'python-sdk-leads',
   PYTHON_SDK_AUTH: 'python-sdk-auth', // GitHub only (CODEOWNERS)
   RUBY_SDK: 'ruby-sdk',
-  RUBY_SDK_LEADS: 'ruby-sdk-leads',
   RUST_SDK: 'rust-sdk',
-  RUST_SDK_LEADS: 'rust-sdk-leads',
   SWIFT_SDK: 'swift-sdk',
   TYPESCRIPT_SDK: 'typescript-sdk',
-  TYPESCRIPT_SDK_LEADS: 'typescript-sdk-leads',
   TYPESCRIPT_SDK_AUTH: 'typescript-sdk-auth', // GitHub only (CODEOWNERS)
   TYPESCRIPT_SDK_COLLABORATORS: 'typescript-sdk-collaborators', // GitHub only
 
@@ -108,19 +99,14 @@ export const ROLE_IDS = {
   // ===================
   INTEREST_GROUPS: 'interest-groups',
   AGENTS_IG: 'agents-ig',
-  AGENTS_IG_LEADS: 'agents-ig-leads',
   AUTH_IG: 'auth-ig',
-  AUTH_IG_LEADS: 'auth-ig-leads',
   CLIENT_IMPLEMENTOR_IG: 'client-implementor-ig',
   ENTERPRISE_MANAGED_AUTHORIZATION_IG: 'enterprise-managed-authorization-ig',
   FINANCIAL_SERVICES_IG: 'financial-services-ig',
-  FINANCIAL_SERVICES_IG_LEADS: 'financial-services-ig-leads',
   GATEWAYS_IG: 'gateways-ig',
   PRIMITIVE_GROUPING_IG: 'primitive-grouping-ig',
   SECURITY_IG: 'security-ig',
-  SECURITY_IG_LEADS: 'security-ig-leads',
   TOOL_ANNOTATIONS_IG: 'tool-annotations-ig',
-  TOOL_ANNOTATIONS_IG_LEADS: 'tool-annotations-ig-leads',
 
   // ===================
   // WG/IG Facilitators (Discord only)

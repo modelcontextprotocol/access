@@ -2,9 +2,6 @@ description = "Financial Services Interest Group"
 
 [github]
 team = "ig-financial-services"
-children = [
-  "financial-services-ig-leads",
-]
 
 [discord]
 role = "financial services interest group (synced)"

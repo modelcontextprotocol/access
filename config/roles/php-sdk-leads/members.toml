@@ -1,8 +1,0 @@
-# https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/MAINTAINERS.md#php-sdk
-members = [
-  "chr-hertel",
-  "codewithkyrian",
-  "fabpot",
-  "nicolas-grekas",
-  "nyholm",
-]

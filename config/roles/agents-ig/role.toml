@@ -2,9 +2,6 @@ description = "Agents Interest Group"
 
 [github]
 team = "agents-ig"
-children = [
-  "agents-ig-leads",
-]
 
 [discord]
 role = "agents interest group (synced)"

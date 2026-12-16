@@ -2,9 +2,6 @@ description = "Official Ruby SDK maintainers"
 
 [github]
 team = "ruby-sdk"
-children = [
-  "ruby-sdk-leads",
-]
 
 [discord]
 role = "ruby sdk maintainers (synced)"

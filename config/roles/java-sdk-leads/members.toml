@@ -1,7 +1,0 @@
-# https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/MAINTAINERS.md#java-sdk
-members = [
-  "chemicl",
-  "kehrlann",
-  "markpollack",
-  "tzolov",
-]

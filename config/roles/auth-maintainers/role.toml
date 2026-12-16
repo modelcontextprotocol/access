@@ -3,6 +3,3 @@ description = "Auth Maintainers"
 
 [github]
 team = "auth-maintainers"
-children = [
-  "auth-ig-leads",
-]

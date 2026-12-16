@@ -2,9 +2,6 @@ description = "Official PHP SDK maintainers"
 
 [github]
 team = "php-sdk"
-children = [
-  "php-sdk-leads",
-]
 
 [discord]
 role = "php sdk maintainers (synced)"

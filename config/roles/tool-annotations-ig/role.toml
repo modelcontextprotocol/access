@@ -2,9 +2,6 @@ description = "Tool Annotations Interest Group"
 
 [github]
 team = "tool-annotations-ig"
-children = [
-  "tool-annotations-ig-leads",
-]
 
 [discord]
 role = "tool annotations interest group (synced)"

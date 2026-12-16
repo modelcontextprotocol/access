@@ -2,9 +2,6 @@ description = "Official Rust SDK maintainers"
 
 [github]
 team = "rust-sdk"
-children = [
-  "rust-sdk-leads",
-]
 
 [discord]
 role = "rust sdk maintainers (synced)"
