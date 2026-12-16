@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # Include the base parent of the proposed merge.
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -46,6 +48,11 @@ jobs:
 
       - name: Validate config
         run: npm run validate
+
+      - name: Check repository lifecycle
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: npx ts-node scripts/check-repository-lifecycle.ts "$BASE_SHA"
 
       - name: Test configuration
         run: npm test

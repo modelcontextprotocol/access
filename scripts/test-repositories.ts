@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { loadRepositories, REPOSITORY_PATH } from '../src/config/repositories';
+import { checkRepositoryLifecycle } from './check-repository-lifecycle';
 import { ROLE_IDS } from '../src/config/roleIds';
 import type { Role } from '../src/config/roles';
 
@@ -119,4 +120,19 @@ test('rejects symlinks at each level of the configuration path', (t) => {
   rmSync(join(root, 'config', 'resources'), { recursive: true });
   symlinkSync(root, join(root, 'config', 'resources'), 'dir');
   assert.throws(load, /Invalid directory/);
+});
+
+test('allows creation and edits but blocks implicit repository lifecycle changes', () => {
+  const existing = { repository: 'example', teams: [] };
+  const managed = { ...existing, settings: { description: 'Original' } };
+  const renamed = { ...managed, repository: 'other' };
+  checkRepositoryLifecycle([], [managed]);
+  checkRepositoryLifecycle([managed], [{ ...managed, settings: { description: 'Changed' } }]);
+  assert.throws(() => checkRepositoryLifecycle([existing], []), /Removing/);
+  assert.throws(() => checkRepositoryLifecycle([managed], [renamed]), /renaming/);
+  assert.throws(() => checkRepositoryLifecycle([existing], [managed]), /import/);
+  assert.throws(() => checkRepositoryLifecycle([managed], [existing]), /retirement/);
+  const fromTemplate = { ...managed, settings: { ...managed.settings, template: 'starter' } };
+  assert.throws(() => checkRepositoryLifecycle([managed], [fromTemplate]), /template/);
+  assert.throws(() => checkRepositoryLifecycle([fromTemplate], [managed]), /template/);
 });
