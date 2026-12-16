@@ -3,3 +3,6 @@ description = "Security Interest Group"
 
 [github]
 team = "security-ig"
+children = [
+  "security-ig-leads",
+]

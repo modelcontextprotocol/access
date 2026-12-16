@@ -2,6 +2,9 @@ description = "Server Card Working Group"
 
 [github]
 team = "server-card-wg"
+children = [
+  "server-card-wg-leads",
+]
 
 [discord]
 role = "server card working group (synced)"

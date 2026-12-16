@@ -1,0 +1,7 @@
+# https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/MAINTAINERS.md#ruby-sdk
+members = [
+  "atesgoral",
+  "jonathanhefner",
+  "koic",
+  "topherbullock",
+]

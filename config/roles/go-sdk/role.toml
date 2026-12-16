@@ -2,6 +2,9 @@ description = "The Go SDK Team"
 
 [github]
 team = "go-sdk"
+children = [
+  "go-sdk-leads",
+]
 
 [discord]
 role = "go sdk maintainers (synced)"

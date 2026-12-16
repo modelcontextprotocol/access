@@ -1,0 +1,7 @@
+# https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/MAINTAINERS.md#go-sdk
+members = [
+  "guglielmo-san",
+  "jba",
+  "maciej-kisiel",
+  "yarolegovich",
+]

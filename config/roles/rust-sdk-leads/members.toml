@@ -1,0 +1,6 @@
+# https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/MAINTAINERS.md#rust-sdk
+members = [
+  "alexhancock",
+  "baxen",
+  "jamadeo",
+]

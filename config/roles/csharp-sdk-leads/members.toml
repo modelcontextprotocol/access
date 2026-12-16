@@ -1,0 +1,7 @@
+# https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/MAINTAINERS.md#c-sdk
+members = [
+  "dend",
+  "eiriktsarpalis",
+  "halter73",
+  "stephentoub",
+]

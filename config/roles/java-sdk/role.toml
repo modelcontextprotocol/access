@@ -2,6 +2,9 @@ description = "Official Java SDK maintainers"
 
 [github]
 team = "java-sdk"
+children = [
+  "java-sdk-leads",
+]
 
 [discord]
 role = "java sdk maintainers (synced)"

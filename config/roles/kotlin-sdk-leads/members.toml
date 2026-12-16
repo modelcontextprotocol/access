@@ -1,0 +1,9 @@
+# https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/MAINTAINERS.md#kotlin-sdk
+members = [
+  "devcrocod",
+  "e5l",
+  "ignatov",
+  "ololoshechkin",
+  "sdubov",
+  "tiginamaria",
+]

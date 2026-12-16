@@ -2,6 +2,9 @@ description = "Interceptors Working Group"
 
 [github]
 team = "interceptors-wg"
+children = [
+  "interceptors-wg-leads",
+]
 
 [discord]
 role = "interceptors working group (synced)"

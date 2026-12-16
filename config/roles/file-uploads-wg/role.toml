@@ -2,6 +2,9 @@ description = "File Uploads Working Group"
 
 [github]
 team = "file-uploads-wg"
+children = [
+  "file-uploads-wg-leads",
+]
 
 [discord]
 role = "file uploads working group (synced)"

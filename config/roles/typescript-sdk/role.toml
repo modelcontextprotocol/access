@@ -4,6 +4,7 @@ description = "Official TypeScript SDK"
 team = "typescript-sdk"
 children = [
   "typescript-sdk-auth",
+  "typescript-sdk-leads",
 ]
 
 [discord]

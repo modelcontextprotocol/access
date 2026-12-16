@@ -3,6 +3,9 @@ provisionUser = true
 
 [github]
 team = "registry-wg"
+children = [
+  "registry-wg-leads",
+]
 
 [discord]
 role = "registry maintainers (synced)"

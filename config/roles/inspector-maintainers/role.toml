@@ -3,6 +3,9 @@ provisionUser = true
 
 [github]
 team = "inspector-maintainers"
+children = [
+  "inspector-v2-wg-leads",
+]
 
 [discord]
 role = "inspector maintainers (synced)"

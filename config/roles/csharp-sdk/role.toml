@@ -4,6 +4,7 @@ description = "Official C# SDK maintainers"
 team = "csharp-sdk"
 children = [
   "csharp-sdk-admin",
+  "csharp-sdk-leads",
 ]
 
 [discord]
