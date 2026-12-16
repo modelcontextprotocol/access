@@ -212,6 +212,16 @@ test('Collaborator teams have no parent team', () =>
     ROLE_IDS.TYPESCRIPT_SDK_COLLABORATORS,
     ROLE_IDS.VARIANTS_COLLABORATORS,
   ].every((id) => roleLookup.get(id)?.github?.parent === undefined));
+test('Repository-specific teams have no parents or children', () =>
+  [
+    ROLE_IDS.CONFORMANCE_ADMINS,
+    ROLE_IDS.CSHARP_SDK_TRIAGERS,
+    ROLE_IDS.SECURITY_ROOM_ADMINS,
+    ROLE_IDS.VOTING_CONTRIBUTORS,
+  ].every((id) => {
+    const team = roleLookup.get(id)?.github;
+    return team && !team.parent && ROLES.every((role) => role.github?.parent !== id);
+  }));
 test('registry-admins has no parent or child teams', () =>
   roleLookup.get(ROLE_IDS.REGISTRY_ADMINS)?.github?.parent === undefined &&
   ROLES.every((role) => role.github?.parent !== ROLE_IDS.REGISTRY_ADMINS));
@@ -337,11 +347,9 @@ test('REPOSITORY_ACCESS has no duplicate repositories', () => {
   const names = REPOSITORY_ACCESS.map((r) => r.repository);
   return names.length > 0 && names.length === new Set(names).size;
 });
-test('All managed repositories (with settings) have an admin grant', () =>
-  REPOSITORY_ACCESS.filter((r) => r.settings).every(
-    (r) =>
-      r.teams?.some((t) => t.permission === 'admin') ||
-      r.users?.some((u) => u.permission === 'admin')
+test('All managed repositories have a team with admin access', () =>
+  REPOSITORY_ACCESS.filter((r) => r.settings).every((r) =>
+    r.teams.some((t) => t.permission === 'admin')
   ));
 test('All managed repositories have a non-empty description', () =>
   REPOSITORY_ACCESS.filter((r) => r.settings).every((r) => !!r.settings!.description.trim()));

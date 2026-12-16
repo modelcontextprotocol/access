@@ -131,7 +131,7 @@ REPOSITORY_ACCESS.forEach((repo) => {
     repositoryName = repository.name;
   }
 
-  const grantedTeams = new Set(repo.teams?.map((t) => t.team));
+  const grantedTeams = new Set(repo.teams.map((t) => t.team));
   new github.RepositoryCollaborators(`repo-${repo.repository}`, {
     repository: repositoryName,
     // Ignore org-role teams, except where repoAccess.ts grants them directly on
@@ -140,13 +140,9 @@ REPOSITORY_ACCESS.forEach((repo) => {
     ignoreTeams: orgRoleTeamNames
       .filter((team) => !grantedTeams.has(team))
       .map((team) => ({ teamId: teams[team].slug })),
-    teams: repo.teams?.map((t) => ({
+    teams: repo.teams.map((t) => ({
       teamId: teams[t.team]?.id,
       permission: t.permission,
-    })),
-    users: repo.users?.map((u) => ({
-      username: u.username,
-      permission: u.permission,
     })),
   });
 });

@@ -24,6 +24,7 @@ export const ROLE_IDS = {
   // ===================
   MAINTAINERS: 'maintainers',
   ACCESS_MAINTAINERS: 'access-maintainers', // GitHub only (push on access)
+  CONFORMANCE_ADMINS: 'conformance-admins', // GitHub only
   CONFORMANCE_AUTH: 'conformance-auth', // GitHub only (CODEOWNERS)
   DOCS_MAINTAINERS: 'docs-maintainers',
   INSPECTOR_MAINTAINERS: 'inspector-maintainers',
@@ -32,7 +33,9 @@ export const ROLE_IDS = {
   REGISTRY_MAINTAINERS: 'registry-maintainers',
   REGISTRY_COLLABORATORS: 'registry-collaborators', // GitHub only
   REGISTRY_ADMINS: 'registry-admins', // GitHub only (admin sign-in to the registry)
+  SECURITY_ROOM_ADMINS: 'security-room-admins', // GitHub only
   USE_MCP_MAINTAINERS: 'use-mcp-maintainers',
+  VOTING_CONTRIBUTORS: 'voting-contributors', // GitHub only
 
   // ===================
   // SDK Maintainers
@@ -40,6 +43,7 @@ export const ROLE_IDS = {
   SDK_MAINTAINERS: 'sdk-maintainers',
   CSHARP_SDK: 'csharp-sdk',
   CSHARP_SDK_ADMIN: 'csharp-sdk-admin',
+  CSHARP_SDK_TRIAGERS: 'csharp-sdk-triagers', // GitHub only
   GO_SDK: 'go-sdk',
   JAVA_SDK: 'java-sdk',
   KOTLIN_SDK: 'kotlin-sdk',

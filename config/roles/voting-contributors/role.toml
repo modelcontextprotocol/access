@@ -1,0 +1,5 @@
+# Keep this team outside the GitHub hierarchy to limit access to voting.
+description = "Write access to the voting repository"
+
+[github]
+team = "voting-contributors"

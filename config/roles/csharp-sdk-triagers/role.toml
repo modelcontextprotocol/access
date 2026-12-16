@@ -1,0 +1,5 @@
+# Keep this team outside the GitHub hierarchy to limit access to csharp-sdk.
+description = "Issue and pull request triage for the C# SDK"
+
+[github]
+team = "csharp-sdk-triagers"
