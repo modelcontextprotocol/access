@@ -216,6 +216,7 @@ test('Repository-specific teams have no parents or children', () =>
   [
     ROLE_IDS.CONFORMANCE_ADMINS,
     ROLE_IDS.CSHARP_SDK_TRIAGERS,
+    ROLE_IDS.CVE_TRIAGERS,
     ROLE_IDS.SECURITY_ROOM_ADMINS,
     ROLE_IDS.VOTING_CONTRIBUTORS,
   ].every((id) => {
