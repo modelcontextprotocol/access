@@ -1,2 +1,3 @@
 description = "MCP's CVE records."
+visibility = "private"
 topics = ["mcp", "security"]
