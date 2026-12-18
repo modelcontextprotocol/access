@@ -131,7 +131,7 @@ The [contributor ladder](https://modelcontextprotocol.io/community/contributor-l
 
 Members need `push` on `modelcontextprotocol` because it only accepts pull requests from people with write access. Their `triage` is granted per repository, because the organization-wide triage role would also cover private ones.
 
-Some teams are outside the ladder: `security-managers`, `security-team`, `workspace-sso`, the `*-auth` and `conformance-auth` code owner teams, the `*-collaborators` teams, `auth-contributors`, `access-maintainers`, `registry-admins`, `csharp-sdk-admin`, `conformance-admins`, `csharp-sdk-triagers`, `security-room-admins` and `voting-contributors`.
+Some teams are outside the ladder: `security-managers`, `security-team`, `workspace-sso`, the `*-auth` and `conformance-auth` code owner teams, the `*-collaborators` teams, `auth-contributors`, `access-maintainers`, `registry-admins`, `csharp-sdk-admin`, `conformance-admins`, `csharp-sdk-triagers`, `cve-triagers`, `security-room-admins` and `voting-contributors`.
 
 ## Discord
 

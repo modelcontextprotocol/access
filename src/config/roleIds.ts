@@ -26,6 +26,7 @@ export const ROLE_IDS = {
   ACCESS_MAINTAINERS: 'access-maintainers', // GitHub only (push on access)
   CONFORMANCE_ADMINS: 'conformance-admins', // GitHub only
   CONFORMANCE_AUTH: 'conformance-auth', // GitHub only (CODEOWNERS)
+  CVE_TRIAGERS: 'cve-triagers', // GitHub only (admin on cna)
   DOCS_MAINTAINERS: 'docs-maintainers',
   INSPECTOR_MAINTAINERS: 'inspector-maintainers',
   MCPB_MAINTAINERS: 'mcpb-maintainers',
