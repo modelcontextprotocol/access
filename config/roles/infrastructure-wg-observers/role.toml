@@ -1,0 +1,6 @@
+# Discord only - gives the Infrastructure WG's Discord role, to follow its channel, without
+# the team's repo grants (push on access, admin on voting and mcp-spec-tpm)
+description = "Infrastructure Working Group observers"
+discordImplies = [
+  "infrastructure-wg",
+]

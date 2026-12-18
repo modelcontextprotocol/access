@@ -88,6 +88,7 @@ export const ROLE_IDS = {
   CORE_PRIMITIVES_WG_LEADS: 'core-primitives-wg-leads',
   INFRASTRUCTURE_WG: 'infrastructure-wg',
   INFRASTRUCTURE_WG_LEADS: 'infrastructure-wg-leads',
+  INFRASTRUCTURE_WG_OBSERVERS: 'infrastructure-wg-observers', // Discord only (infrastructure-wg's Discord role)
   INSPECTOR_V2_WG_LEADS: 'inspector-v2-wg-leads',
   GOVERNANCE_WG: 'governance-wg',
   GOVERNANCE_WG_LEADS: 'governance-wg-leads',
