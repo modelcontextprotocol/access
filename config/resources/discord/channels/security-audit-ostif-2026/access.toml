@@ -1,0 +1,10 @@
+# Privacy is configured in Discord. Removing the channel leaves its overwrites in place.
+# To revoke auditor membership, edit config/roles/security-audit-2026/members.toml.
+[roles.lead-maintainers]
+allow = ["VIEW_CHANNEL", "SEND_MESSAGES", "CREATE_PUBLIC_THREADS", "SEND_MESSAGES_IN_THREADS"]
+
+[roles.core-maintainers]
+allow = ["VIEW_CHANNEL", "SEND_MESSAGES", "CREATE_PUBLIC_THREADS", "SEND_MESSAGES_IN_THREADS"]
+
+[roles.security-audit-2026]
+allow = ["VIEW_CHANNEL", "SEND_MESSAGES", "CREATE_PUBLIC_THREADS", "SEND_MESSAGES_IN_THREADS"]

@@ -35,7 +35,6 @@ const channelFields = {
     .union([z.literal(60), z.literal(1440), z.literal(4320), z.literal(10080)])
     .optional(),
   defaultThreadRateLimitPerUser: z.number().int().min(0).max(21600).optional(),
-  permissionOverwrites: z.array(discordOverwriteSchema).optional(),
   requireTag: z.boolean().optional(),
   availableTags: z.array(tagSchema).max(20).optional(),
   defaultReactionEmoji: emojiSchema.optional(),
@@ -45,10 +44,21 @@ const channelFields = {
 
 const channelName = z.string().min(1).max(100);
 
-// Provider-specific semantic checks remain in config/channels.ts.
-export const discordChannelSchema = z.union([
-  z.strictObject({ ...channelFields, id: snowflakeSchema, name: channelName.optional() }),
-  z.strictObject({ ...channelFields, name: channelName }),
-]);
+const adopted = z.strictObject({
+  ...channelFields,
+  id: snowflakeSchema,
+  name: channelName.optional(),
+});
+const created = z.strictObject({ ...channelFields, name: channelName });
+
+// Only access.toml can declare overwrites. An empty [roles] table is explicit.
+export const discordChannelSettingsSchema = z.union([adopted, created]);
+export const discordChannelAccessSchema = z.strictObject({
+  roles: z.record(discordOverwriteSchema.shape.role, discordOverwriteSchema.omit({ role: true })),
+});
+
+// The combined provider input also supports channels without overwrites.
+const access = { permissionOverwrites: z.array(discordOverwriteSchema).optional() };
+export const discordChannelSchema = z.union([adopted.extend(access), created.extend(access)]);
 
 export type DiscordChannelConfig = z.infer<typeof discordChannelSchema>;

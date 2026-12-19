@@ -1,34 +1,11 @@
-// Discord channels managed by Pulumi (the DiscordChannel resource in src/discord.ts).
-//
-// Thread-only channels: Discord has no "require threads" switch on a text channel.
-// There are two ways to get one:
-//   - Channel type: GUILD_FORUM (15) and GUILD_MEDIA (16) channels, where every post
-//     opens a thread. The API converts text <-> announcement channels only, so an
-//     existing text channel can NEVER become a forum; declare a NEW forum/media channel
-//     here (without `id`) and retire the old channel by hand once people have moved over.
-//   - Channel policy: adopt the existing text channel and declare `permissionOverwrites`
-//     that deny SEND_MESSAGES to @everyone while allowing CREATE_PUBLIC_THREADS and
-//     SEND_MESSAGES_IN_THREADS. The channel keeps its ID and history; members can only
-//     start threads and talk inside them.
-//
-// Each entry works in one of two modes:
-//   - `id` set: the existing channel with that snowflake is adopted and the settings
-//     declared here are enforced on it in place. Settings you omit (including `name`)
-//     are left exactly as they are on Discord. The declared `type` must match the live
-//     channel type; a mismatch fails the deploy instead of silently managing the wrong
-//     thing.
-//   - `id` unset: a new channel named `name` of `type` is created in the guild on the
-//     next deploy.
-//
-// Removing an entry NEVER deletes the channel on Discord (that would destroy its
-// history); the resource is only dropped from Pulumi state. Changing `id` or `type`
-// replaces the resource the same way: the new channel is adopted/created and the old
-// one is left in place. Delete channels by hand, if at all.
-//
-// The `id ?? name` of an entry is also its Pulumi resource name
-// (`discord-channel-<id ?? name>`), so renaming a channel created without `id` creates
-// a second channel. Adopt it by its `id` first if you want to rename it in place.
-
+import { lstatSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  discordChannelAccessSchema,
+  discordChannelSettingsSchema,
+  discordOverwriteSchema,
+} from '../schemas/discord';
+import { directoryEntries, readRosterToml } from './readToml';
 import {
   DISCORD_CHANNEL_PERMISSION_BITS,
   discordChannelPermissionBitfield,
@@ -36,7 +13,7 @@ import {
   mergeDiscordPermissionOverwrite,
   type DiscordChannelPermission,
 } from './discordPermissions';
-import { ROLE_IDS, type RoleId } from './roleIds';
+import type { RoleId } from './roleIds';
 import { ROLES } from './roles';
 
 export type DiscordChannelType = 'text' | 'forum' | 'media';
@@ -51,7 +28,7 @@ export const DISCORD_EVERYONE_ROLE = '@everyone';
  * those bits (back to inheriting), it does not flip them.
  */
 export interface DiscordPermissionOverwriteConfig {
-  /** A role from roles.ts that has a Discord role, or DISCORD_EVERYONE_ROLE */
+  /** A role from config/roles/ that has a Discord role, or DISCORD_EVERYONE_ROLE */
   role: RoleId | typeof DISCORD_EVERYONE_ROLE;
   /** Permissions granted in this channel (allowlist in discordPermissions.ts) */
   allow?: readonly DiscordChannelPermission[];
@@ -155,101 +132,6 @@ export interface DiscordNewChannelConfig extends DiscordChannelSettings {
 
 export type DiscordChannelConfig = DiscordAdoptedChannelConfig | DiscordNewChannelConfig;
 
-/** Access to the security audit channel, for maintainers and external auditors alike */
-const AUDIT_CHANNEL_ACCESS: readonly DiscordChannelPermission[] = [
-  'VIEW_CHANNEL',
-  'SEND_MESSAGES',
-  'CREATE_PUBLIC_THREADS',
-  'SEND_MESSAGES_IN_THREADS',
-];
-
-/**
- * Channels managed by Pulumi. Empty until maintainers add entries, so deploys are a
- * no-op. Examples:
- *
- *   // Adopt an existing text channel by ID and pin its slowmode and thread defaults;
- *   // `name` is omitted, so the channel keeps whatever it is called on Discord
- *   {
- *     id: '1234567890123456789',
- *     type: 'text',
- *     rateLimitPerUser: 5,
- *     defaultAutoArchiveDuration: 4320,
- *   },
- *
- *   // Make an existing text channel thread-only by policy: nobody posts at the top
- *   // level, everyone can start threads and reply in them
- *   {
- *     id: '1234567890123456789',
- *     type: 'text',
- *     permissionOverwrites: [
- *       {
- *         role: DISCORD_EVERYONE_ROLE,
- *         deny: ['SEND_MESSAGES'],
- *         allow: ['CREATE_PUBLIC_THREADS', 'SEND_MESSAGES_IN_THREADS'],
- *       },
- *     ],
- *   },
- *
- *   // Create a new thread-only forum channel (an existing text channel cannot be
- *   // converted; create the forum, then retire the old channel by hand)
- *   {
- *     name: 'sdk-help',
- *     type: 'forum',
- *     parentId: '1234567890123456789',
- *     topic: 'One thread per question. Pick the SDK tag that matches.',
- *     requireTag: true,
- *     availableTags: [
- *       { name: 'typescript', emojiName: '🟦' },
- *       { name: 'python', emojiName: '🐍' },
- *       { name: 'answered', moderated: true },
- *     ],
- *     defaultReactionEmoji: { emojiName: '👍' },
- *     defaultSortOrder: 'latest_activity',
- *     defaultForumLayout: 'list',
- *     defaultAutoArchiveDuration: 10080,
- *   },
- *
- *   // Adopt an existing media (thread-only, image/video first) channel by ID; the
- *   // declared `name` is enforced, so the channel is renamed if it differs
- *   {
- *     id: '1234567890123456789',
- *     name: 'showcase',
- *     type: 'media',
- *     requireTag: false,
- *     defaultSortOrder: 'creation_date',
- *   },
- */
-export const DISCORD_CHANNELS: readonly DiscordChannelConfig[] = [
-  // #general is thread-only by policy: members cannot post at the top level, only start
-  // threads and reply in them. Moderators and community managers can still post there
-  // (announcements, redirects); administrators bypass overwrites anyway.
-  {
-    id: '1358869848138059969',
-    type: 'text',
-    permissionOverwrites: [
-      {
-        role: DISCORD_EVERYONE_ROLE,
-        deny: ['SEND_MESSAGES'],
-        allow: ['CREATE_PUBLIC_THREADS', 'SEND_MESSAGES_IN_THREADS'],
-      },
-      { role: ROLE_IDS.MODERATORS, allow: ['SEND_MESSAGES'] },
-      { role: ROLE_IDS.COMMUNITY_MANAGERS, allow: ['SEND_MESSAGES'] },
-    ],
-  },
-  // #security-audit-ostif-2026 is private. These roles get access; anyone else's is set in
-  // Discord. To end the external auditors' access, take them out of the role in users.ts:
-  // deleting this whole entry leaves the overwrites in place.
-  {
-    id: '1571927739882274896',
-    type: 'text',
-    permissionOverwrites: [
-      { role: ROLE_IDS.LEAD_MAINTAINERS, allow: AUDIT_CHANNEL_ACCESS },
-      { role: ROLE_IDS.CORE_MAINTAINERS, allow: AUDIT_CHANNEL_ACCESS },
-      { role: ROLE_IDS.SECURITY_AUDIT_2026, allow: AUDIT_CHANNEL_ACCESS },
-    ],
-  },
-];
-
 /** Pulumi resource name for a channel entry (stable across deploys). */
 export function discordChannelResourceName(channel: DiscordChannelConfig): string {
   return `discord-channel-${channel.id ?? channel.name}`;
@@ -333,8 +215,7 @@ export function validateDiscordChannels(
 ): DiscordChannelValidation {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const seenIds = new Set<string>();
-  const seenNamesWithoutId = new Set<string>();
+  const seenResources = new Set<string>();
 
   for (const channel of channels) {
     const label = `Discord channel "${channel.id ?? channel.name ?? '<unnamed>'}"`;
@@ -366,17 +247,13 @@ export function validateDiscordChannels(
       if (!isDiscordSnowflake(channel.id)) {
         errors.push(`${label} has id "${channel.id}" which is not a Discord snowflake`);
       }
-      if (seenIds.has(channel.id)) {
-        errors.push(`${label} is declared twice (duplicate id)`);
-      }
-      seenIds.add(channel.id);
-    } else {
-      // Two entries without id and the same name would declare the same Pulumi resource twice
-      if (seenNamesWithoutId.has(channel.name)) {
-        errors.push(`${label} is declared twice (duplicate name without an id)`);
-      }
-      seenNamesWithoutId.add(channel.name);
     }
+    const resource = discordChannelResourceName(channel);
+    if (seenResources.has(resource)) {
+      const reason = channel.id === undefined ? 'duplicate name without an id' : 'duplicate id';
+      errors.push(`${label} is declared twice (${reason} or conflicting resource name)`);
+    }
+    seenResources.add(resource);
 
     if (channel.parentId !== undefined && !isDiscordSnowflake(channel.parentId)) {
       errors.push(`${label} has parentId "${channel.parentId}" which is not a Discord snowflake`);
@@ -434,7 +311,7 @@ export function validateDiscordChannels(
           !ROLES.some((role) => role.id === overwrite.role && role.discord !== undefined)
         ) {
           errors.push(
-            `${overwriteLabel} names a role that is not in roles.ts or has no Discord role`
+            `${overwriteLabel} names a role that is not in config/roles/ or has no Discord role`
           );
         }
         if (seenRoles.has(overwrite.role)) {
@@ -555,6 +432,47 @@ export function getDiscordChannelConfigWarnings(
 ): string[] {
   return validateDiscordChannels(channels).warnings;
 }
+
+export const DISCORD_CHANNEL_PATH = 'config/resources/discord/channels';
+
+export function loadDiscordChannels(root = join(__dirname, '../..')): DiscordChannelConfig[] {
+  // Reject symlinks in ancestors as well as in the channel directories.
+  let directory = root;
+  for (const part of DISCORD_CHANNEL_PATH.split('/')) {
+    directory = join(directory, part);
+    if (!lstatSync(directory).isDirectory()) throw new Error(`Invalid directory: ${directory}`);
+  }
+  const names = directoryEntries(directory, 'directory');
+  if (!names.length) throw new Error('Empty Discord channel configuration');
+
+  const channels = names.map((name) => {
+    if (!/^[a-z0-9][a-z0-9_-]{0,99}$/.test(name)) {
+      throw new Error(`Invalid Discord channel directory: ${name}`);
+    }
+    const path = join(directory, name);
+    const files = directoryEntries(path, 'file');
+    if (files.length !== 2 || files[0] !== 'access.toml' || files[1] !== 'resource.toml') {
+      throw new Error(`Expected access.toml and resource.toml in ${path}`);
+    }
+    try {
+      const settings = discordChannelSettingsSchema.parse(readRosterToml(path, 'resource.toml'));
+      const { roles } = discordChannelAccessSchema.parse(readRosterToml(path, 'access.toml'));
+      // Keep declaration order and omit the field entirely for settings-only channels.
+      const permissionOverwrites = Object.entries(roles).map(([role, permissions]) =>
+        discordOverwriteSchema.parse({ role, ...permissions })
+      );
+      return permissionOverwrites.length ? { ...settings, permissionOverwrites } : settings;
+    } catch (error) {
+      throw new Error(`Invalid Discord channel "${name}": ${error}`);
+    }
+  });
+
+  const errors = getDiscordChannelConfigErrors(channels);
+  if (errors.length) throw new Error(errors.join('\n'));
+  return channels;
+}
+
+export const DISCORD_CHANNELS: readonly DiscordChannelConfig[] = loadDiscordChannels();
 
 // ---------------------------------------------------------------------------
 // Mapping between this config and the Discord API, kept free of I/O so that
@@ -879,7 +797,7 @@ export function discordChannelRequireTagError(
   const tags = config.availableTags ?? current.availableTags;
   if (tags.length > 0) return undefined;
   return config.availableTags === undefined
-    ? 'requireTag is set but the channel has no tags on Discord and channels.ts declares none; add availableTags'
+    ? 'requireTag is set but the channel has no tags on Discord and resource.toml declares none; add availableTags'
     : 'requireTag is set but availableTags is empty; declare at least one tag';
 }
 

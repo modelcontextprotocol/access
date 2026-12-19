@@ -832,7 +832,7 @@ test('discordChannelRequireTagError fires only when REQUIRE_TAG would have no ta
   return (
     discordChannelRequireTagError({ id: SNOWFLAKE, type: 'forum', requireTag: true }, withTags) ===
       undefined &&
-    /no tags on Discord and channels.ts declares none/.test(
+    /no tags on Discord and resource.toml declares none/.test(
       discordChannelRequireTagError({ id: SNOWFLAKE, type: 'forum', requireTag: true }, noTags) ??
         ''
     ) &&
@@ -969,7 +969,7 @@ test('Channel validation rejects bad permission overwrites', () => {
   return (
     hasErrorMatching(
       withOverwrites([{ role: 'no-such-role', deny: ['SEND_MESSAGES'] }]),
-      /"no-such-role" names a role that is not in roles.ts or has no Discord role/
+      /"no-such-role" names a role that is not in config\/roles\/ or has no Discord role/
     ) &&
     // GitHub-only role: no Discord role to attach the overwrite to
     hasErrorMatching(

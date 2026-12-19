@@ -1,5 +1,5 @@
 /**
- * Discord role permissions that may be granted through roles.ts.
+ * Discord role permissions that may be granted through role.toml.
  *
  * Deliberately an allowlist of low-risk, non-moderation permissions: anything that
  * could administer the server (ADMINISTRATOR, MANAGE_*, KICK/BAN, MENTION_EVERYONE...)
@@ -49,8 +49,8 @@ export function mergeDiscordRolePermissions(
 }
 
 /**
- * Permissions that may be allowed or denied per channel through `permissionOverwrites`
- * in channels.ts. Separate from the role allowlist above: these are only ever applied
+ * Permissions that may be allowed or denied per channel through access.toml.
+ * Separate from the role allowlist above: these are only ever applied
  * to one channel, never granted server-wide on a role. Limited to seeing a channel and
  * posting in it; extend in a reviewed PR.
  */

@@ -510,7 +510,7 @@ class DiscordMemberRoleSync extends pulumi.dynamic.Resource {
 }
 
 // Discord Channel Dynamic Provider
-// Manages the settings of a channel declared in config/channels.ts: either an existing
+// Manages the settings of a channel declared in resource.toml: either an existing
 // channel adopted by its ID, or a new channel created by this provider (the only way to
 // get a thread-only forum/media channel, since Discord cannot convert a text channel).
 //
@@ -519,7 +519,7 @@ class DiscordMemberRoleSync extends pulumi.dynamic.Resource {
 // diff() compares that state with the declared config, so drift introduced by hand in
 // Discord is corrected by the next deploy (`make up` runs `pulumi up --refresh`).
 //
-// NEVER deletes a channel: removing an entry from channels.ts only drops the resource
+// NEVER deletes a channel: removing a channel directory only drops the resource
 // from Pulumi state, because deleting a channel destroys its message history.
 interface DiscordChannelInputs {
   guildId: string;
@@ -578,7 +578,7 @@ function assertDiscordChannelMatches(
   }
   if (discordChannelTypeName(live.type) !== config.type) {
     throw new Error(
-      `${label} is ${describeDiscordChannelType(live.type)} but channels.ts declares type ` +
+      `${label} is ${describeDiscordChannelType(live.type)} but resource.toml declares type ` +
         `'${config.type}' (${DISCORD_CHANNEL_TYPE_IDS[config.type]}). Discord cannot convert ` +
         `between these types: to make an existing channel thread-only, declare a new forum/media ` +
         `channel (without id) and retire the old one by hand.`
@@ -790,7 +790,7 @@ const discordChannelProvider: pulumi.dynamic.ResourceProvider = {
 
   async delete(id: string, props: DiscordChannelOutputs): Promise<void> {
     // Never delete a Discord channel: that would destroy its message history.
-    // Removing an entry from channels.ts only stops managing the channel.
+    // Removing a channel directory only stops managing the channel.
     console.warn(
       `${discordChannelLabel(id, props.channel)} was removed from config; it is left in place ` +
         `on Discord and only dropped from Pulumi state. Delete it by hand if intended.`
@@ -828,7 +828,7 @@ class DiscordChannel extends pulumi.dynamic.Resource {
 const roleLookup = buildRoleLookup();
 // Discord roles keyed by Discord role name
 const roles: Record<string, DiscordRole> = {};
-// Discord channels keyed by `id ?? name` of their channels.ts entry
+// Discord channels keyed by `id ?? name` of their resource.toml entry
 const channels: Record<string, DiscordChannel> = {};
 
 /**
@@ -920,7 +920,7 @@ if (DISCORD_ENABLED) {
     );
   });
 
-  // Manage the channels declared in channels.ts (adopted by id, or created)
+  // Manage the channels declared in TOML (adopted by id, or created)
   DISCORD_CHANNELS.forEach((channel) => {
     // Resolve each overwrite's role to its Discord role ID; @everyone has the guild's ID
     const permissionOverwrites = channel.permissionOverwrites?.map((overwrite) => {

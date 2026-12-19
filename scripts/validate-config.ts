@@ -328,12 +328,12 @@ console.log('Validating Cloudflare Access policies in accessPolicies.ts...');
   }
 }
 
-// Validate Discord channel entries in channels.ts
+// Validate Discord channel entries in config/resources/discord/channels
 // Snowflake formats, duplicate entries, settings that Discord rejects for the channel
 // type, and Discord's limits — all of which would otherwise only fail inside the deploy.
 // Warnings (names Discord would normalize, requireTag relying on live tags) are printed
 // but do not fail the check.
-console.log('Validating Discord channel entries in channels.ts...');
+console.log('Validating Discord channel entries in config/resources/discord/channels...');
 {
   const { errors, warnings } = validateDiscordChannels(DISCORD_CHANNELS);
   for (const warning of warnings) {

@@ -1,0 +1,10 @@
+# Keep top-level posts for moderators and community managers.
+[roles."@everyone"]
+deny = ["SEND_MESSAGES"]
+allow = ["CREATE_PUBLIC_THREADS", "SEND_MESSAGES_IN_THREADS"]
+
+[roles.moderators]
+allow = ["SEND_MESSAGES"]
+
+[roles.community-managers]
+allow = ["SEND_MESSAGES"]

@@ -1,6 +1,6 @@
 # MCP access
 
-This repository decides who has access to what in the MCP project: GitHub, Google Workspace, Discord and Cloudflare. User identities, roles, GitHub repository settings and repository grants are described in TOML. Other access is described in TypeScript. Each change goes through pull request review and [Pulumi](https://www.pulumi.com/) applies it when it merges to `main`.
+This repository decides who has access to what in the MCP project: GitHub, Google Workspace, Discord and Cloudflare. TOML files define user identities, roles, GitHub repositories, Discord channels and their access grants. Other access is described in TypeScript. Each change goes through pull request review and [Pulumi](https://www.pulumi.com/) applies it when it merges to `main`.
 
 - [Where things are](#where-things-are)
 - [Make a change](#make-a-change)
@@ -21,7 +21,7 @@ This repository decides who has access to what in the MCP project: GitHub, Googl
 | Repository settings and access       | [Repository directories](config/resources/github/repositories/) |
 | Organization-wide GitHub roles       | [`src/config/orgRoles.ts`](src/config/orgRoles.ts)              |
 | GitHub organization settings         | [`src/config/orgSettings.ts`](src/config/orgSettings.ts)        |
-| Discord channels                     | [`src/config/channels.ts`](src/config/channels.ts)              |
+| Discord channels                     | [Channel directories](config/resources/discord/channels/)       |
 | Who can sign in to the security room | [`src/config/accessPolicies.ts`](src/config/accessPolicies.ts)  |
 | Who publishes to npm and PyPI        | [`src/config/packageAccess.ts`](src/config/packageAccess.ts)    |
 
@@ -135,26 +135,41 @@ Some teams are outside the ladder: `security-managers`, `security-team`, `worksp
 
 ## Discord
 
-The deploy gives people the Discord roles of their groups, if their entry in [`config/users/`](config/users/) has a Discord ID. It also manages the channels listed in [`channels.ts`](src/config/channels.ts).
+The deploy gives people the Discord roles of their groups, if their entry in [`config/users/`](config/users/) has a Discord ID. Membership also follows GitHub parent teams and `discordImplies`. For example, `infrastructure-wg-observers` gets the Infrastructure WG Discord role without joining the GitHub team.
 
 A refresh corrects Discord roles too, so don't run `make refresh` or `pulumi preview --refresh` only to look.
 
 ### Channels
 
-An entry with an `id` adopts an existing channel. An entry without one creates a channel.
+Create a directory under [`config/resources/discord/channels/`](config/resources/discord/channels/) with two files. Use a lowercase directory name such as `general`. The directory is a label only. Pulumi identifies a channel by its `id` or, for a new channel, its `name`.
 
-```ts
-// Adopt a channel and enforce only its slow mode
-{ id: '1234567890123456789', type: 'text', rateLimitPerUser: 5 },
+In `resource.toml`, set `id` to adopt an existing channel. Omit `name` to keep its current name.
 
-// Create a forum channel
-{
-  name: 'sdk-help',
-  type: 'forum',
-  requireTag: true,
-  availableTags: [{ name: 'typescript' }, { name: 'python' }, { name: 'answered', moderated: true }],
-  defaultSortOrder: 'latest_activity',
-},
+```toml
+id = "1234567890123456789"
+type = "text"
+rateLimitPerUser = 5
+```
+
+To create a channel, omit `id` and provide a name. Adopt it by ID before renaming it to avoid creating a second channel.
+
+```toml
+name = "sdk-help"
+type = "forum"
+requireTag = true
+availableTags = [{ name = "typescript" }, { name = "python" }, { name = "answered", moderated = true }]
+defaultSortOrder = "latest_activity"
+```
+
+In `access.toml`, use role IDs from [`config/roles/`](config/roles/) that have a `[discord]` section. For example, use `registry-maintainers` even though its GitHub team is `registry-wg`. Discord-only roles work too. The special key `"@everyone"` targets all server members. An empty `[roles]` table declares no managed overwrites.
+
+```toml
+[roles."@everyone"]
+deny = ["SEND_MESSAGES"]
+allow = ["CREATE_PUBLIC_THREADS", "SEND_MESSAGES_IN_THREADS"]
+
+[roles.moderators]
+allow = ["SEND_MESSAGES"]
 ```
 
 - Only the settings you declare are managed. `name` is required for a new channel and optional for an adopted one.
@@ -168,16 +183,16 @@ An entry with an `id` adopts an existing channel. An entry without one creates a
 
 `forum` and `media` channels are always thread-only. Discord can't convert a text channel into one, so declaring `type: 'forum'` on a text channel's `id` fails the deploy.
 
-To make a text channel thread-only, adopt it and set `permissionOverwrites`:
+To make a text channel thread-only, adopt it and follow [the access rules for `#general`](config/resources/discord/channels/general/access.toml).
 
-- For `DISCORD_EVERYONE_ROLE`, deny `SEND_MESSAGES` and allow `CREATE_PUBLIC_THREADS` and `SEND_MESSAGES_IN_THREADS`.
+- For `"@everyone"`, deny `SEND_MESSAGES` and allow `CREATE_PUBLIC_THREADS` and `SEND_MESSAGES_IN_THREADS`.
 - For each role that may still post in the channel itself, allow `SEND_MESSAGES`. `#general` does this for moderators and community managers.
 
 ### Permission overwrites
 
-Each entry names a role from [`config/roles/`](config/roles/) or `DISCORD_EVERYONE_ROLE`, and the permissions to allow and deny. Only permissions listed in [`discordPermissions.ts`](src/config/discordPermissions.ts) can be used.
+Only permissions listed in [`discordPermissions.ts`](src/config/discordPermissions.ts) can be used.
 
-Only the listed permissions are managed. Other permissions, and overwrites for other roles or members, stay as they are. Removing a permission clears it on the next deploy. Administrators bypass overwrites.
+Only the listed permissions are managed. Other permissions, and overwrites for other roles or members, stay as they are. Removing a permission clears it on the next deploy. Administrators bypass overwrites. Removing a whole channel directory leaves its overwrites in Discord. To revoke external auditor membership, edit [the audit role’s members](config/roles/security-audit-2026/members.toml).
 
 ### What the bot needs
 
