@@ -20,19 +20,45 @@ export const SAML_ATTRIBUTE_TRANSFORM = '{"source": "cloudflare-access"}';
 export function getWorkspaceSsoTable(members: readonly Member[] = MEMBERS): Record<string, string> {
   const table: Record<string, string> = {};
   const roles = buildRoleLookup();
-  for (const m of members.filter((m) => m.memberOf.includes(ROLE_IDS.WORKSPACE_SSO))) {
-    const who = `Workspace SSO: "${m.github ?? m.googleEmailPrefix}"`;
-    if (!m.github || !isProvisionedGoogleUser(m, roles)) {
-      throw new Error(`${who} needs a GitHub login and a provisioned Google account`);
+  const logins = members.filter((m) => m.memberOf.includes(ROLE_IDS.WORKSPACE_SSO));
+  const loginsById = new Map(logins.map((login) => [login.githubUserId, login]));
+
+  // The mailbox owner names the alternate login. Only that login joins workspace-sso.
+  const ownersByLoginId = new Map<number, Member>();
+  for (const owner of members) {
+    const id = owner.workspaceSsoGithubUserId;
+    if (id === undefined) continue;
+    const login = loginsById.get(id);
+    if (!login) {
+      throw new Error(
+        `Workspace SSO: alternate GitHub ID ${id} must belong to a workspace-sso member`
+      );
     }
-    const id = m.githubUserId ?? 0;
+    if (!owner.github || !owner.githubUserId || loginsById.has(owner.githubUserId)) {
+      throw new Error(
+        `Workspace SSO: "${owner.github ?? owner.googleEmailPrefix}" needs a separate GitHub ID outside workspace-sso`
+      );
+    }
+    if (login.googleEmailPrefix || ownersByLoginId.has(id)) {
+      throw new Error(`Workspace SSO: GitHub ID ${id} cannot sign in to multiple mailboxes`);
+    }
+    ownersByLoginId.set(id, owner);
+  }
+
+  for (const login of logins) {
+    const who = `Workspace SSO: "${login.github ?? login.googleEmailPrefix}"`;
+    const id = login.githubUserId ?? 0;
     if (!Number.isSafeInteger(id) || id <= 0 || String(id) in table) {
       throw new Error(`${who} needs a unique positive githubUserId`);
     }
-    if (!/^[a-z0-9][a-z0-9._-]*$/.test(m.googleEmailPrefix!)) {
+    const owner = ownersByLoginId.get(id) ?? login;
+    if (!login.github || !isProvisionedGoogleUser(owner, roles)) {
+      throw new Error(`${who} needs a GitHub login and a provisioned Google account`);
+    }
+    if (!/^[a-z0-9][a-z0-9._-]*$/.test(owner.googleEmailPrefix!)) {
       throw new Error(`${who} has an invalid googleEmailPrefix`);
     }
-    table[String(id)] = resolveGoogleMemberEmail(m)!;
+    table[String(id)] = resolveGoogleMemberEmail(owner)!;
   }
   return table;
 }

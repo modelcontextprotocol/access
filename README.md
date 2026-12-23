@@ -216,7 +216,9 @@ In a reviewed pull request, change their entry in [`config/users/`](config/users
 
 The deploy moves their account into the `/Model Context Protocol/GitHub SSO` organizational unit, including accounts marked `existingGWSUser`. If an admin moves it out by hand, the next deploy moves it back. A refresh does too. Removing the role returns the account to the unit it came from.
 
-If a person has multiple GitHub accounts, keep a separate roster entry and numeric ID for each login. Put the Workspace email prefix and the SSO role on the one entry the person uses to sign in. The other entries retain their own GitHub roles. For example, `localden` signs in to `den@modelcontextprotocol.io`; `dend` has its own GitHub ID and team memberships. To switch sign-in accounts, move the Workspace identity and SSO role together in one reviewed change and check the Google group memberships in the preview.
+If a person has multiple GitHub accounts, keep a separate roster entry and numeric ID for each login. By default the entry with `googleEmailPrefix` also holds the SSO role. For example, `localden` signs in to `den@modelcontextprotocol.io` and `dend` keeps its own GitHub teams.
+
+To change only the sign-in account, leave the mailbox and its provisioning and group roles on the original entry. Set `workspaceSsoGithubUserId` on that entry to the other account's verified `githubUserId`. In the same PR, move only the `workspace-sso` role to the other entry. That login must have no mailbox of its own. Check that the Google user, organizational unit and group memberships stay unchanged in the preview.
 
 > [!CAUTION]
 > Keep Workspace admin accounts out of this unit.
@@ -236,7 +238,7 @@ The Cloudflare token that edits Access applications can change which Workspace i
 
 1. Suspend the Workspace account, reset its sign-in cookies, and revoke OAuth grants and app passwords where they apply.
 2. Revoke their Cloudflare Access sessions.
-3. Remove the user ID from `config/roles/workspace-sso/members.toml` and deploy.
+3. Remove the sign-in ID from `config/roles/workspace-sso/members.toml` and any corresponding `workspaceSsoGithubUserId` from the mailbox entry in the same change, then deploy.
 
 The Access application and policy sessions last one hour. Cloudflare can reuse stored GitHub membership until the global session ends, so check that setting. Google manages its own sessions.
 

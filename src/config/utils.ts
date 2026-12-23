@@ -13,6 +13,8 @@ export interface Member {
   github?: string;
   /** Numeric GitHub user ID, confirmed with the member (required for the workspace-sso team) */
   githubUserId?: number;
+  /** Numeric ID of this person's alternate GitHub account used only for Workspace sign-in. */
+  workspaceSsoGithubUserId?: number;
   /** Email address (for Google Workspace) */
   email?: string;
   /** Discord user ID (snowflake) */
