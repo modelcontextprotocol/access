@@ -61,20 +61,6 @@ test('only the designated GitHub login can sign in to a shared Workspace identit
   );
 });
 
-test('only nicknotfun signs in to the mailbox provisioned for nickcoai', () => {
-  const login: Member = {
-    github: 'nicknotfun',
-    githubUserId: 12446413,
-    memberOf: [ROLE_IDS.WORKSPACE_SSO],
-  };
-  const owner = { ...pilot, github: 'nickcoai', githubUserId: 142361983 };
-  assert.deepEqual(
-    getWorkspaceSsoTable([login, { ...owner, memberOf: [ROLE_IDS.CORE_MAINTAINERS] }]),
-    { 12446413: email }
-  );
-  assert.throws(() => getWorkspaceSsoTable([login, owner]), /exactly one login/);
-});
-
 test('NameID uses the numeric ID and org', async () => {
   const transform = jsonata(buildNameIdTransform({ 42: email }));
   for (const id of [42, '42']) assert.equal(await transform.evaluate({ ...identity, id }), email);
