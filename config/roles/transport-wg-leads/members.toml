@@ -1,4 +1,5 @@
 # https://modelcontextprotocol.io/community/working-groups/transports#leadership
 members = [
+  "evalstate",
   "kurtisvg",
 ]
