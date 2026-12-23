@@ -4,8 +4,9 @@ import * as gworkspace from '@pulumi/googleworkspace';
 import * as random from '@pulumi/random';
 import { ROLES, type Role, buildRoleLookup } from './config/roles';
 import { MEMBERS } from './config/users';
-import { ROLE_IDS, type RoleId } from './config/roleIds';
+import type { RoleId } from './config/roleIds';
 import { isProvisionedGoogleUser, resolveGoogleMemberEmail } from './config/utils';
+import { getWorkspaceSsoTable } from './config/workspaceSso';
 import {
   getUserOrgUnitPath,
   moveUserToOrgUnit,
@@ -92,10 +93,9 @@ const workspaceSsoOrgUnit = new gworkspace.OrgUnit(
   { ignoreChanges: ['description'] }
 );
 
-// Keeps one account in the GitHub SSO OU for as long as its member has the Workspace SSO
-// role. Creating the resource moves the account in and records the OU it came from;
-// deleting it (the role was removed) moves the account back there. It calls the Directory
-// API directly, so it also works for `existingGWSUser` accounts that Pulumi doesn't manage.
+// Keeps a mailbox in the GitHub SSO OU while it has a sign-in mapping.
+// Creating the resource records the previous OU. Deleting it moves the mailbox back.
+// The Directory API also handles `existingGWSUser` accounts that Pulumi doesn't manage.
 interface WorkspaceUserOrgUnitInputs {
   email: string;
   orgUnitPath: string;
@@ -191,12 +191,13 @@ const workspaceCredentials = new pulumi.Config('googleworkspace').requireSecret(
 // Provision Google Workspace user accounts for members in roles with provisionUser
 const provisionedUsersByEmail: Record<string, gworkspace.User> = {};
 const newUserPasswords: Record<string, pulumi.Output<string>> = {};
+const workspaceSsoEmails = new Set(Object.values(getWorkspaceSsoTable()));
 
 MEMBERS.forEach((member) => {
   if (!isProvisionedGoogleUser(member, roleLookup)) return;
 
   const primaryEmail = `${member.googleEmailPrefix}@modelcontextprotocol.io`;
-  const usesWorkspaceSso = member.memberOf.includes(ROLE_IDS.WORKSPACE_SSO);
+  const usesWorkspaceSso = workspaceSsoEmails.has(primaryEmail);
 
   // Existing GWS users are not managed by Pulumi — the GWS provider's import
   // validation rejects empty email types that GWS itself sets on primary/alias
