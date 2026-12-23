@@ -10,7 +10,7 @@ const githubUserId = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const userSchema = z.strictObject({
   github: optionalString,
   githubUserId: githubUserId.optional(),
-  workspaceSsoGithubUserId: githubUserId.optional(),
+  additionalSsoGithubUserId: githubUserId.optional(),
   discord: z.string().regex(/^\d+$/).max(32).optional(),
   email: optionalString,
   npm: optionalString,

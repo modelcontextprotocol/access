@@ -56,8 +56,8 @@ test('strict schemas reject unknown keys, unsafe IDs and wrong types', () => {
     { discord: 123 },
     { githubUserId: -1 },
     { githubUserId: Number.MAX_SAFE_INTEGER + 1 },
-    { workspaceSsoGithubUserId: 0 },
-    { workspaceSsoGithubUserId: 'octo' },
+    { additionalSsoGithubUserId: 0 },
+    { additionalSsoGithubUserId: 'octo' },
     { existingGWSUser: 'true' },
   ]) {
     assert.equal(userSchema.safeParse(user).success, false);

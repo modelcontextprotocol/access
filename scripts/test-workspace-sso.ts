@@ -50,7 +50,7 @@ test('the pilot team requires a GitHub identity and a current provisioning role'
   assert.throws(() => getWorkspaceSsoTable([pilot, { ...pilot, googleEmailPrefix: 'cat' }]));
 });
 
-test('only the designated GitHub login can sign in to a shared Workspace identity', async () => {
+test('a matching email does not give a second GitHub login access to a mailbox', async () => {
   const secondary: Member = { github: 'octo-work', githubUserId: 84, memberOf: [ROLE_IDS.GO_SDK] };
   const transform = jsonata(buildNameIdTransform(getWorkspaceSsoTable([pilot, secondary])));
   const claims = { ...identity, email };
@@ -66,30 +66,30 @@ const alternate: Member = {
   githubUserId: 84,
   memberOf: [ROLE_IDS.WORKSPACE_SSO],
 };
-const owner: Member = {
-  ...pilot,
-  memberOf: [ROLE_IDS.CORE_MAINTAINERS],
-  workspaceSsoGithubUserId: alternate.githubUserId,
-};
+const owner: Member = { ...pilot, additionalSsoGithubUserId: alternate.githubUserId };
 
-test('an alternate login replaces only the sign-in ID for the existing mailbox', async () => {
+test('both explicitly enrolled logins can sign in to the same mailbox', async () => {
   const table = getWorkspaceSsoTable([alternate, owner]);
-  assert.deepEqual(table, { 84: email });
+  assert.deepEqual(table, { 42: email, 84: email });
   const transform = jsonata(buildNameIdTransform(table));
+  assert.equal(await transform.evaluate(identity), email);
   assert.equal(await transform.evaluate({ ...identity, id: alternate.githubUserId }), email);
-  assert.equal(await transform.evaluate(identity), UNMAPPED_NAME_ID);
+  assert.equal(await transform.evaluate({ ...identity, id: 85, email }), UNMAPPED_NAME_ID);
 });
 
-test('alternate sign-in requires one eligible mailbox and one dedicated SSO login', () => {
-  assert.throws(() => getWorkspaceSsoTable([owner]), /workspace-sso member/);
+test('an additional login requires an eligible owner and both SSO memberships', () => {
+  assert.throws(() => getWorkspaceSsoTable([owner]), /both be in workspace-sso/);
   assert.throws(() => getWorkspaceSsoTable([owner, { ...alternate, memberOf: [] }]));
-  assert.throws(() => getWorkspaceSsoTable([owner, { ...alternate, github: undefined }]));
-  assert.throws(
-    () => getWorkspaceSsoTable([{ ...owner, githubUserId: 84 }, alternate]),
-    /separate/
+  assert.throws(() => getWorkspaceSsoTable([{ ...owner, memberOf: [ROLE_IDS.GO_SDK] }, alternate]));
+  assert.throws(() =>
+    getWorkspaceSsoTable([{ ...owner, memberOf: alternate.memberOf }, alternate])
   );
-  assert.throws(() => getWorkspaceSsoTable([{ ...owner, memberOf: [] }, alternate]));
-  assert.throws(() => getWorkspaceSsoTable([{ ...owner, memberOf: pilot.memberOf }, alternate]));
+  assert.throws(() => getWorkspaceSsoTable([owner, { ...alternate, github: undefined }]));
+  assert.throws(() => getWorkspaceSsoTable([pilot, alternate]));
+});
+
+test('an additional login cannot have a mailbox or be shared between owners', () => {
+  assert.throws(() => getWorkspaceSsoTable([{ ...pilot, additionalSsoGithubUserId: 42 }]));
   assert.throws(() => getWorkspaceSsoTable([owner, { ...alternate, googleEmailPrefix: 'cat' }]));
   const other = { ...owner, github: 'other', githubUserId: 21, googleEmailPrefix: 'other' };
   assert.throws(() => getWorkspaceSsoTable([owner, other, alternate]), /multiple mailboxes/);

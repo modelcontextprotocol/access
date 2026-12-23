@@ -23,20 +23,15 @@ export function getWorkspaceSsoTable(members: readonly Member[] = MEMBERS): Reco
   const logins = members.filter((m) => m.memberOf.includes(ROLE_IDS.WORKSPACE_SSO));
   const loginsById = new Map(logins.map((login) => [login.githubUserId, login]));
 
-  // The mailbox owner names the alternate login. Only that login joins workspace-sso.
+  // A mailbox can opt in to a second login. Both accounts must be on the SSO team.
   const ownersByLoginId = new Map<number, Member>();
   for (const owner of members) {
-    const id = owner.workspaceSsoGithubUserId;
+    const id = owner.additionalSsoGithubUserId;
     if (id === undefined) continue;
     const login = loginsById.get(id);
-    if (!login) {
+    if (!owner.memberOf.includes(ROLE_IDS.WORKSPACE_SSO) || !login) {
       throw new Error(
-        `Workspace SSO: alternate GitHub ID ${id} must belong to a workspace-sso member`
-      );
-    }
-    if (!owner.github || !owner.githubUserId || loginsById.has(owner.githubUserId)) {
-      throw new Error(
-        `Workspace SSO: "${owner.github ?? owner.googleEmailPrefix}" needs a separate GitHub ID outside workspace-sso`
+        `Workspace SSO: the mailbox owner and additional GitHub ID ${id} must both be in workspace-sso`
       );
     }
     if (login.googleEmailPrefix || ownersByLoginId.has(id)) {
